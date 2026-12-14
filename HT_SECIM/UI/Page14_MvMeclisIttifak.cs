@@ -381,7 +381,7 @@ namespace HT_SECIM.UI
             foreach (string kod in DataService.Ittifaklar())
             {
                 List<string> adlar = new List<string>();
-                foreach (Parti p in DataService.IttifakPartileri(kod)) adlar.Add(p.Ad);
+                foreach (Parti p in DataService.IttifakPartileri(kod, secimKod)) adlar.Add(p.Ad);
 
                 lst_iller.Items.Add(kod + ": " + string.Join(" + ", adlar.ToArray()));
             }

@@ -1,6 +1,7 @@
 using HT_SECIM.Data;
 using Newtonsoft.Json;
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Net.Http;
 using System.Text;
@@ -67,6 +68,13 @@ namespace HT_SECIM.Core
         public static int SonSurum { get { return sonSurum; } }
         public static DateTime SonGuncelleme { private set; get; }
 
+        /// <summary>
+        /// Besleme servisinin API'ye bildirdigi sorunlar: uzun suredir
+        /// guncellenmeyen il ya da secim, sessiz kalan besleme. Bossa her
+        /// sey yolunda. Veri ayni kalsa bile her sorguda tazelenir.
+        /// </summary>
+        public static string[] BeslemeUyarilari { private set; get; } = new string[0];
+
         /// <summary> Zamanlayiciyi baslatir ve hemen ilk cekimi yapar. </summary>
         public static void Baslat()
         {
@@ -113,6 +121,8 @@ namespace HT_SECIM.Core
 
                 SurumCevabi surum = SurumOku();
                 if (surum == null) return;
+
+                UyarilariAl(surum);
 
                 if (surum.Surum == sonSurum)
                 {
@@ -270,9 +280,30 @@ namespace HT_SECIM.Core
             }
         }
 
+        /// <summary> Besleme uyarilarini alir; degistiyse gunluge yazar. </summary>
+        private static void UyarilariAl(SurumCevabi surum)
+        {
+            string[] yeni = (surum.Besleme == null || surum.Besleme.Uyarilar == null)
+                ? new string[0] : surum.Besleme.Uyarilar.ToArray();
+
+            if (string.Join("\n", yeni) == string.Join("\n", BeslemeUyarilari)) return;
+
+            BeslemeUyarilari = yeni;
+
+            if (yeni.Length == 0) CLog.Log("BESLEME UYARISI KALKTI");
+            else foreach (string u in yeni) CLog.Error("BESLEME UYARISI", u);
+        }
+
+        private class BeslemeDurumu
+        {
+            [JsonProperty("sessiz")]   public bool Sessiz { set; get; }
+            [JsonProperty("uyarilar")] public List<string> Uyarilar { set; get; }
+        }
+
         /// <summary> /api/v1/surum cevabi. </summary>
         private class SurumCevabi
         {
+            [JsonProperty("besleme")]    public BeslemeDurumu Besleme { set; get; }
             [JsonProperty("surum")]      public int Surum { set; get; }
             [JsonProperty("guncelleme")] public DateTime Guncelleme { set; get; }
             [JsonProperty("aciklama")]   public string Aciklama { set; get; }

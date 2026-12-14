@@ -119,6 +119,54 @@ namespace HT_SECIM.Data
                 foreach (IlSonucu sonuc in s.Sonuclar)
                     sonuclar[SonucKey(s.Kod, sonuc.Plaka)] = sonuc;
             }
+
+            BosPartileriAyikla();
+        }
+
+        /// <summary>
+        /// Tanim aktarimi kaynak DB'deki her partiyi getiriyor; kucukler oy
+        /// tarafinda DIGER'e gidiyor, yani tanimlari var ama hicbir secimde
+        /// oylari yok, Viz gorselleri de yok. Bunlar parti combolarina girerse
+        /// liste kalabaliklasiyor ve alfabetik sirada basa gecen biri (ABPARTI)
+        /// sayfalari bos barlarla aciyordu.
+        ///
+        /// Listeden yalnizca ekranda gosterilecek bir seyi olanlar kaliyor:
+        /// herhangi bir secimde oy kaydi, bir Viz gorseli, bir ittifak ya da
+        /// toplu kalem (DIGER). Kodla arama (PartiBul) hepsini bulmaya devam eder.
+        /// </summary>
+        private static void BosPartileriAyikla()
+        {
+            HashSet<string> oyuOlanlar = new HashSet<string>();
+
+            foreach (Secim s in Veri.Secimler)
+                foreach (IlSonucu sonuc in s.Sonuclar)
+                    foreach (Oy oy in sonuc.Oylar)
+                        if (!string.IsNullOrEmpty(oy.Kod)) oyuOlanlar.Add(oy.Kod);
+
+            List<Parti> kalanlar = new List<Parti>();
+            int ayiklanan = 0;
+
+            foreach (Parti p in Veri.Partiler)
+            {
+                bool goster =
+                    p.Toplu ||
+                    oyuOlanlar.Contains(p.Kod) ||
+                    !string.IsNullOrEmpty(p.Ittifak) ||
+                    !string.IsNullOrEmpty(p.VizImage) ||
+                    !string.IsNullOrEmpty(p.VizBarImage) ||
+                    !string.IsNullOrEmpty(p.VizSatirImage) ||
+                    !string.IsNullOrEmpty(p.VizLogoImage) ||
+                    !string.IsNullOrEmpty(p.VizKiyasLogoImage);
+
+                if (goster) kalanlar.Add(p);
+                else ayiklanan++;
+            }
+
+            if (ayiklanan > 0)
+            {
+                Veri.Partiler = kalanlar;
+                CLog.Log("PARTI LISTESI", ayiklanan + " parti oy/gorsel olmadigi icin listelerde gosterilmiyor");
+            }
         }
 
         private static string SonucKey(string secimKod, int plaka)
@@ -328,17 +376,55 @@ namespace HT_SECIM.Data
             return null;
         }
 
-        /// <summary> Bir ittifaka bagli partiler. </summary>
-        public static List<Parti> IttifakPartileri(string ittifak)
+        /// <summary>
+        /// Bir ittifaka bagli partiler. secimKod verilirse o secimin kendi
+        /// uyeligi (2018 Millet'te Saadet var); verilmezse genel uyelik.
+        /// </summary>
+        public static List<Parti> IttifakPartileri(string ittifak, string secimKod = null)
         {
             List<Parti> liste = new List<Parti>();
 
             if (string.IsNullOrEmpty(ittifak)) return liste;
 
+            Secim secim = SecimBul(secimKod);
+
+            if (secim != null && secim.IttifakUyeleri != null)
+            {
+                foreach (KeyValuePair<string, string> kv in secim.IttifakUyeleri)
+                {
+                    if (kv.Value != ittifak) continue;
+
+                    Parti p = PartiBul(kv.Key);
+                    if (p != null) liste.Add(p);
+                }
+
+                return liste;
+            }
+
             foreach (Parti p in Veri.Partiler)
                 if (p.Ittifak == ittifak) liste.Add(p);
 
             return liste;
+        }
+
+        /// <summary>
+        /// Partinin O SECIMDEKI ittifaki. Secimin kendi uyeligi varsa ondan
+        /// (orada yoksa ittifaksiz, "" doner); yoksa partinin genel ittifaki.
+        /// </summary>
+        public static string PartininIttifaki(string secimKod, string partiKod)
+        {
+            if (string.IsNullOrEmpty(partiKod)) return "";
+
+            Secim secim = SecimBul(secimKod);
+
+            if (secim != null && secim.IttifakUyeleri != null)
+            {
+                string it;
+                return secim.IttifakUyeleri.TryGetValue(partiKod, out it) ? it : "";
+            }
+
+            Parti parti = PartiBul(partiKod);
+            return (parti == null || parti.Ittifak == null) ? "" : parti.Ittifak;
         }
 
         /// <summary>
@@ -369,10 +455,7 @@ namespace HT_SECIM.Data
             int toplam = 0;
 
             foreach (Oy oy in sonuc.Oylar)
-            {
-                Parti parti = PartiBul(oy.Kod);
-                if (parti != null && parti.Ittifak == ittifak) toplam += oy.Vekil;
-            }
+                if (IttifakiniBul(secimKod, oy.Kod) == ittifak) toplam += oy.Vekil;
 
             return toplam;
         }
@@ -420,8 +503,7 @@ namespace HT_SECIM.Data
                 if (aday != null) return aday.Ittifak;
             }
 
-            Parti parti = PartiBul(kod);
-            return parti == null ? "" : parti.Ittifak;
+            return PartininIttifaki(secimKod, kod);
         }
 
         #endregion

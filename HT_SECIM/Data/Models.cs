@@ -241,6 +241,13 @@ namespace HT_SECIM.Data
 
         [JsonProperty("sonuclar")] public List<IlSonucu> Sonuclar { set; get; }
 
+        /// <summary>
+        /// Bu secimin kendi ittifak uyeligi: parti kodu -> ittifak kodu.
+        /// null: secim bazinda tanimli degil, partinin "ittifak" alani gecerli.
+        /// Bos: bu secimde ittifak yok (2015).
+        /// </summary>
+        [JsonProperty("ittifakUyeleri")] public Dictionary<string, string> IttifakUyeleri { set; get; }
+
         public Secim() { Sonuclar = new List<IlSonucu>(); }
 
         public bool IsCB { get { return Tip == "CB"; } }

@@ -243,6 +243,50 @@ namespace HT_SECIM
             };
 
             pnl_page.Controls.Add(lbl_veri_uyari);
+
+            // Besleme uyarisi: bir il ya da secim uzun suredir guncellenmiyor,
+            // ya da besleme sessiz. Rakamlarin "sakin" mi "takili" mi oldugu
+            // ancak boyle ayirt ediliyor.
+            lbl_besleme_uyari = new Label();
+
+            lbl_besleme_uyari.Dock      = DockStyle.Top;
+            lbl_besleme_uyari.Height    = 30;
+            lbl_besleme_uyari.Font      = Tema.Yazi(10F, FontStyle.Bold);
+            lbl_besleme_uyari.BackColor = Color.FromArgb(214, 96, 20);
+            lbl_besleme_uyari.ForeColor = Color.White;
+            lbl_besleme_uyari.TextAlign = ContentAlignment.MiddleCenter;
+            lbl_besleme_uyari.Tag       = Tema.DISI;
+            lbl_besleme_uyari.Visible   = false;
+
+            pnl_page.Controls.Add(lbl_besleme_uyari);
+        }
+
+        private Label lbl_besleme_uyari;
+
+        /// <summary>
+        /// Besleme uyarisi seridi. Ilk uyari yaziliyor, fazlasi "+N" ve
+        /// ustune gelince tam liste. Uyari kalkinca serit kendiliginden kapanir.
+        /// </summary>
+        private void BeslemeUyarisiniTazele()
+        {
+            if (lbl_besleme_uyari == null) return;
+
+            string[] u = VeriKaynagi.BeslemeUyarilari;
+            bool goster = ApiAyarlari.ApiKullan && VeriKaynagi.Durum == KaynakDurumu.Bagli && u.Length > 0;
+
+            if (goster)
+            {
+                lbl_besleme_uyari.Text = "BESLEME UYARISI  —  " + u[0] +
+                                         (u.Length > 1 ? "   (+" + (u.Length - 1) + ")" : "");
+                headTip.SetToolTip(lbl_besleme_uyari, string.Join("\n", u) +
+                    "\n\nEkrandaki bu rakamlar eski olabilir. Ayrıntı: beslemenin konsolu / /durum sayfası.");
+            }
+
+            if (lbl_besleme_uyari.Visible != goster)
+            {
+                lbl_besleme_uyari.Visible = goster;
+                if (goster) lbl_besleme_uyari.SendToBack();
+            }
         }
 
         /// <summary> Secili sahne yeni veriyi henuz yayina vermediyse uyari gorunur. </summary>
@@ -276,6 +320,8 @@ namespace HT_SECIM
         /// </summary>
         private void VeriGostergesiniTazele()
         {
+            BeslemeUyarisiniTazele();
+
             if (!ApiAyarlari.ApiKullan)
             {
                 lbl_veri.Text = "YEREL VERİ";

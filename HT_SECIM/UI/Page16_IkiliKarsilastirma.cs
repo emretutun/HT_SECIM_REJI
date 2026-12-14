@@ -53,7 +53,7 @@ namespace HT_SECIM.UI
             }
 
             if (cmb_secim1.Items.Count > 0) cmb_secim1.SelectedIndex = 0;
-            if (cmb_secim2.Items.Count > 0) cmb_secim2.SelectedIndex = cmb_secim2.Items.Count - 1;
+            if (cmb_secim2.Items.Count > 0) cmb_secim2.SelectedIndex = SagVarsayilan();
 
             // Sol kalem: EVET / HAYIR
             cmb_kalem1.Items.Clear();
@@ -68,6 +68,14 @@ namespace HT_SECIM.UI
                 if (it != null) cmb_kalem2.Items.Add(it);
             }
             if (cmb_kalem2.Items.Count > 0) cmb_kalem2.SelectedIndex = 0;
+
+            // Liste alfabetik geliyor (ATA basta); sahnenin asil kullanimi
+            // "EVET - CUMHUR", varsa onunla acilsin.
+            for (int i = 0; i < cmb_kalem2.Items.Count; i++)
+            {
+                Ittifak it = cmb_kalem2.Items[i] as Ittifak;
+                if (it != null && it.Kod == "CUMHUR") { cmb_kalem2.SelectedIndex = i; break; }
+            }
 
             cmb_ondalik.Items.Clear();
             cmb_ondalik.Items.AddRange(new object[] { "0", "1", "2", "3" });
@@ -86,6 +94,29 @@ namespace HT_SECIM.UI
             yukleniyor = false;
 
             VeridenDoldur();
+        }
+
+        /// <summary>
+        /// Sag tarafin acilis secimi: soldaki referandumdan SONRAKI ilk MV
+        /// (2017 referandumu -> 2018 MV). Listenin sonuncusunu almak, gecmis
+        /// secimler eklenince 2015'e dusuyordu; 2015'te ittifak yok, bar bos.
+        /// Uygun olan yoksa en yeni MV (listenin basi).
+        /// </summary>
+        private int SagVarsayilan()
+        {
+            Secim sol = cmb_secim1.SelectedItem as Secim;
+
+            int secilen = -1;
+
+            for (int i = 0; i < cmb_secim2.Items.Count; i++)
+            {
+                Secim s = cmb_secim2.Items[i] as Secim;
+                if (s == null || sol == null || s.Yil < sol.Yil) continue;
+
+                if (secilen < 0 || s.Yil < ((Secim)cmb_secim2.Items[secilen]).Yil) secilen = i;
+            }
+
+            return secilen < 0 ? 0 : secilen;
         }
 
         #endregion

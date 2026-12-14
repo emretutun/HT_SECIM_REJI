@@ -330,7 +330,7 @@ namespace HT_SECIM.UI
             foreach (Oy oy in sonuc.Oylar)
             {
                 Parti parti = DataService.PartiBul(oy.Kod);
-                if (parti == null || parti.Ittifak != ittifak) continue;
+                if (parti == null || DataService.PartininIttifaki(secim.Kod, oy.Kod) != ittifak) continue;
 
                 ittifakOylari.Add(oy);
             }
