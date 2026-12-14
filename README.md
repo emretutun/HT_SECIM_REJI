@@ -14,7 +14,21 @@ C# / WinForms, .NET Framework 4.7.2.
 - Her sahne için ayrı kontrol paneli: il, seçim, parti/aday seçimi ve elle düzeltme
 - Veriyi **HT SEÇİM API**'den ya da yerel `veri.json` dosyasından okur
 - Viz Engine'e TCP 6100 üzerinden komut gönderir
+- Besleme takılırsa (bir il ya da seçim uzun süredir güncellenmiyorsa) ekranın
+  üstünde turuncu **BESLEME UYARISI** şeridi gösterir
 - Yaptığı her işi `LOG` klasörüne yazar
+
+### Veri zinciri
+
+```
+Kaynak DB (webnews_secim, salt okunur)
+   -> HT_SECIM_BESLEME   kaynagi okur, API'ye yazar
+   -> HT_SECIM_API       hesaplar (oran, TURKIYE, vekil), surum tutar
+   -> HT_SECIM (bu uygulama) ve HT_SECIM_C_EKRAN
+   -> Viz Engine
+```
+
+Reji kaynak veritabanını hiç görmez; yalnızca API'yi tanır.
 
 ## Sahne akışı
 
@@ -80,10 +94,32 @@ gelince normal `ARALIK`'a döner. Göstergeye tıklamak beklemeden hemen dener.
 
 ### Yeni veri geldiğinde
 
-Üst şeritteki gösterge **YENİ VERİ** diye sarıya döner. Sayfalar
-**kendiliğinden tazelenmez**: reji bir oranı elle düzeltmiş olabilir ve
-yayındaki ekran haberi olmadan oynamamalıdır. Reji hazır olduğunda göstergeye
-tıklar (ya da VERİDEN DOLDUR'a basar), sonra VER ile yayına yansıtır.
+Üst şeritteki gösterge **YENİ VERİ** diye sarıya döner ve açık sayfaların
+kutuları yeni veriyle **kendiliğinden dolar**. Yayındaki grafik ise
+**VER'e basılana kadar değişmez**: ekran operatörün haberi olmadan oynamamalı.
+Sayfanın üstünde *"VERİ GÜNCELLENDİ — Yeni verileri yayına basmak için tekrar
+VER'e basınız"* şeridi çıkar; VER'e basınca ya da şeride tıklayınca kalkar.
+
+### Besleme uyarısı
+
+API her sürüm cevabında besleme servisinin durumunu da gönderir: karantinadaki
+iller, uzun süredir güncellenemeyen seçimler, sessiz kalan besleme. Sorun varsa
+sayfanın üstünde turuncu **BESLEME UYARISI** şeridi görünür ve `error` loguna
+yazılır; sorun geçince şerit kendiliğinden kalkar. Rakamlar dakikalarca
+değişmediğinde "sayım sakin" ile "besleme takıldı" ancak böyle ayırt edilir.
+
+### İttifaklar seçime göre
+
+Bir partinin ittifakı seçimden seçime değişir (2018'de İYİ Millet'teydi, 2015'te
+ittifak yoktu). API her seçim için kendi üyeliğini (`ittifakUyeleri`) gönderir;
+ittifak toplamları, pasta ve meclis sahneleri o seçimin üyeliğiyle hesaplanır.
+Seçimde üyelik bilgisi yoksa partinin genel ittifakı kullanılır.
+
+### Parti listeleri
+
+Hiçbir seçimde oyu olmayan, Viz görseli olmayan ve ittifakı olmayan partiler
+(kaynaktan tanım olarak gelip hiç yarışmamış olanlar) seçim kutularında
+gösterilmez. Log'a `PARTI LISTESI` satırıyla kaç tanesinin ayıklandığı yazılır.
 
 ---
 
