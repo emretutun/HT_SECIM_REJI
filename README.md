@@ -57,6 +57,21 @@ değil: her komutun cevabını beklemek VER'i yavaşlatırdı.
 - HAZIRLA gitmezse diğer kartlara dokunulmaz: motorda hâlâ önceki sahne durur,
   onun kartı "yayında / hazır" görünmeye devam eder.
 
+### Değerler sahneye yazılamazsa
+
+HAZIRLA'da sahne yüklendikten sonra animasyon kanalları motordan okunur
+(`STAGE GET ALL`). Barlar ve sayaçlar bu kanallara yazılır.
+
+- **Okuma başarısız olursa** (3 kez denenir) sahne hazırlanmış sayılmaz: kart
+  boş kalır, kırmızı **SAHNE OKUNAMADI** şeridi çıkar. Tekrar HAZIRLA / VER'e
+  basılır. Yoksa sahne tasarım değerleriyle yayına girerdi.
+- **Tek tek değerler yazılamazsa** (sahnede o kanal ya da container yok) kart
+  durumu değişmez ama turuncu **VERİ EKSİK YAZILDI** şeridi hangi değerlerin
+  yazılamadığını söyler; ekranda onlar eski olabilir. Şeride tıklayınca kapanır
+  ve aynı liste için bir daha çıkmaz; liste değişirse yeniden çıkar. Kalıcı
+  çözüm Artist'te o satırı açıp sahneyi kaydetmektir (`error` logunda
+  `STAGE SATIRI KAPALI`).
+
 ### Viz bağlantısı kopup geri gelirse
 
 Motorda sahne varken bağlantı koparsa, geri geldiğinde uygulama katmanda sahne

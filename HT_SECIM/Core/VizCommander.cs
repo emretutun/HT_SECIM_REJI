@@ -76,21 +76,51 @@ namespace HT_SECIM.Core
         /// Yuklu sahnenin stage agacini okur ve kanal id'lerini cikarir.
         /// HAZIRLA'da sahne yuklendikten hemen sonra cagrilir.
         /// </summary>
+        private const int STAGE_DENEME = 3;
+
+        /// <summary>
+        /// Son StageOku motordan cevap alabildi mi? Alamadiysa animasyon
+        /// kanallarinin id'leri bilinmiyor: keyframe degerleri yazilamaz,
+        /// ekranda sahnenin tasarim degerleri kalir.
+        /// </summary>
+        public bool StageOkundu { get; private set; }
+
         public bool StageOku()
         {
+            StageOkundu = false;
+
             if (!BagliMi) return false;
 
             // Kanal id'leri gibi keyframe adlari da sahneye ozel; yeni sahne yuklendi.
             keyframeOnbellek.Clear();
 
             string sorgu = CommandRepository.Layer + "*STAGE GET ALL";
-            string cevap = engine.SendAndWait(sorgu, 3000);
+            string cevap = null;
+
+            // Sahne yuklemesi bitmeden sorulursa cevap bos geliyor (log'larda
+            // goruldu); kisa aralikla birkac kez deneniyor.
+            for (int deneme = 1; deneme <= STAGE_DENEME; deneme++)
+            {
+                cevap = engine.SendAndWait(sorgu, 3000);
+                if (!string.IsNullOrEmpty(cevap)) break;
+
+                if (deneme < STAGE_DENEME)
+                {
+                    CLog.Detail("STAGE BOS GELDI, YENIDEN DENENIYOR", deneme + " / " + STAGE_DENEME);
+                    System.Threading.Thread.Sleep(400);
+                }
+            }
 
             if (string.IsNullOrEmpty(cevap))
             {
+                // Eski sahnenin kanal id'leri yeni sahnede gecersiz: kalirlarsa
+                // komutlar yanlis kanala gider.
+                stage.Coz("");
                 CLog.Error("STAGE OKUNAMADI", CommandRepository.Layer);
                 return false;
             }
+
+            StageOkundu = true;
 
             // "STAGE GET ALL" yalnizca acik satirlarin altini dokuyor. Kapali director'leri
             // acip tekrar okuyoruz; ic ice dallar her turda bir kademe daha aciliyor.

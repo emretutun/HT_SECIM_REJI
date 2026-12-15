@@ -224,6 +224,80 @@ namespace HT_SECIM
         private const string UYARI_GITMEDI =
             "YAYINA GİTMEDİ  —  Viz Engine bağlı değil ya da komut gönderilemedi. Bağlantıyı kontrol edip tekrar deneyin.";
 
+        private const string UYARI_STAGE =
+            "SAHNE OKUNAMADI  —  Animasyonlu değerler yazılamadığı için sahne hazırlanmadı. Tekrar HAZIRLA / VER'e basınız.";
+
+        /// <summary> "Gitmedi" seridinde varsayilandan farkli metin gosterilecek sahneler. </summary>
+        private readonly Dictionary<int, string> gitmediMetni = new Dictionary<int, string>();
+
+        /// <summary>
+        /// Bazi degerleri sahneye YAZILAMAYAN sahneler (stage kanali / container
+        /// bulunamadi): sahne no -> serit metni. Kart durumu degismez ama
+        /// operator ekrandaki o degerlerin eski olabilecegini gormeli.
+        /// </summary>
+        private readonly Dictionary<int, string> eksikVeri = new Dictionary<int, string>();
+
+        /// <summary> Sahnenin su anki eksik listesi (ad ad). </summary>
+        private readonly Dictionary<int, string> eksikImza = new Dictionary<int, string>();
+
+        /// <summary>
+        /// Operatorun gorup kapattigi eksik listesi. Ayni liste tekrar ederse
+        /// (sahnede kalici olarak eksik bir kanal) serit her VER'de yeniden
+        /// cikmaz; liste DEGISIRSE cikar.
+        /// </summary>
+        private readonly Dictionary<int, string> eksikKapatilan = new Dictionary<int, string>();
+
+        private static readonly System.Text.RegularExpressions.Regex YER_TUTUCU =
+            new System.Text.RegularExpressions.Regex(@"\{(KANAL|YOL):([^:}]+):([^}]+)\}");
+
+        /// <summary> Cozulemeyen komutlardan operatorun okuyabilecegi eksik listesi cikarir. </summary>
+        private void EksikVeriyiIsle(SceneInfo scene, List<string> cozulemeyen)
+        {
+            if (scene == null) return;
+
+            List<string> adlar = new List<string>();
+
+            foreach (string komut in cozulemeyen)
+            {
+                foreach (System.Text.RegularExpressions.Match m in YER_TUTUCU.Matches(komut))
+                {
+                    string ad = m.Groups[1].Value == "YOL"
+                        ? m.Groups[2].Value + "/" + m.Groups[3].Value
+                        : m.Groups[2].Value;
+
+                    if (!adlar.Contains(ad)) adlar.Add(ad);
+                }
+            }
+
+            if (adlar.Count == 0)
+            {
+                eksikVeri.Remove(scene.No);
+                eksikImza.Remove(scene.No);
+                eksikKapatilan.Remove(scene.No);
+                return;
+            }
+
+            adlar.Sort(StringComparer.Ordinal);
+            string imza = string.Join(",", adlar.ToArray());
+
+            eksikImza[scene.No] = imza;
+
+            string kapatilan;
+            if (eksikKapatilan.TryGetValue(scene.No, out kapatilan) && kapatilan == imza)
+            {
+                eksikVeri.Remove(scene.No);
+                return;
+            }
+
+            string ilkler = string.Join(", ", adlar.GetRange(0, Math.Min(4, adlar.Count)).ToArray());
+            if (adlar.Count > 4) ilkler += " (+" + (adlar.Count - 4) + ")";
+
+            eksikVeri[scene.No] = "VERİ EKSİK YAZILDI  —  " + adlar.Count +
+                " değer sahneye yazılamadı: " + ilkler + ". Ekranda bu değerler eski olabilir.";
+
+            System.Media.SystemSounds.Exclamation.Play();
+        }
+
         private Label lbl_veri_uyari;
 
         /// <summary> Sayfa alaninin ustunde, yeni veri VER'i bekliyorsa gorunen serit. </summary>
@@ -256,8 +330,22 @@ namespace HT_SECIM
                 {
                     // Once "gitmedi" seridi kapanir; altinda bekleyen yeni veri
                     // uyarisi varsa o gorunur.
-                    if (!gonderilemeyen.Remove(selectedCard.Scene.No))
-                        yayinaGitmeyen.Remove(selectedCard.Scene.No);
+                    int no = selectedCard.Scene.No;
+
+                    if (gonderilemeyen.Remove(no))
+                    {
+                        gitmediMetni.Remove(no);
+                    }
+                    else if (eksikVeri.Remove(no))
+                    {
+                        // Operator gordu: ayni liste icin bir daha cikmasin.
+                        string imza;
+                        if (eksikImza.TryGetValue(no, out imza)) eksikKapatilan[no] = imza;
+                    }
+                    else
+                    {
+                        yayinaGitmeyen.Remove(no);
+                    }
                 }
 
                 UyariyiTazele();
@@ -325,11 +413,23 @@ namespace HT_SECIM
             bool viz = vizUyarisi != null;
             bool kirmizi = viz || gitmedi;
 
-            goster = goster || viz;
+            string eksik = null;
+            bool eksikVar = !kirmizi && selectedCard != null &&
+                            eksikVeri.TryGetValue(selectedCard.Scene.No, out eksik);
 
-            lbl_veri_uyari.Text      = viz ? vizUyarisi : gitmedi ? UYARI_GITMEDI : UYARI_YENI_VERI;
-            lbl_veri_uyari.BackColor = kirmizi ? Tema.Al : Tema.Hazir;
-            lbl_veri_uyari.ForeColor = kirmizi ? Color.White : Color.Black;
+            goster = goster || viz || eksikVar;
+
+            string gitmediYazi = UYARI_GITMEDI;
+            if (gitmedi) gitmediMetni.TryGetValue(selectedCard.Scene.No, out gitmediYazi);
+
+            lbl_veri_uyari.Text      = viz ? vizUyarisi
+                                     : gitmedi ? (gitmediYazi ?? UYARI_GITMEDI)
+                                     : eksikVar ? eksik
+                                     : UYARI_YENI_VERI;
+            lbl_veri_uyari.BackColor = kirmizi ? Tema.Al
+                                     : eksikVar ? Color.FromArgb(214, 96, 20)
+                                     : Tema.Hazir;
+            lbl_veri_uyari.ForeColor = (kirmizi || eksikVar) ? Color.White : Color.Black;
 
             lbl_veri_uyari.Visible = goster;
 
@@ -736,6 +836,16 @@ namespace HT_SECIM
             // her yuklemede degisebiliyor, keyframe hedeflerini yazabilmek icin lazim.
             commander.StageOku();
 
+            // Stage okunamadiysa animasyonlu degerler (barlar, sayaclar) yazilamaz:
+            // sahne tasarim degerleriyle yayina girerdi. Kart hazir olmaz,
+            // operator yeniden dener.
+            if (!commander.StageOkundu)
+            {
+                CLog.Error("HAZIRLA TAMAMLANMADI (stage okunamadi)", card.Scene.FullPath);
+                Gonderilemedi(card, UYARI_STAGE);
+                return false;
+            }
+
             // Sahne tasarim halinde geldi: sayfanin "bunu zaten yazmistim" kayitlari
             // artik gecersiz, hepsini bastan yazmasi gerekiyor.
             IScenePage sayfa = GetPage(card.Scene) as IScenePage;
@@ -755,9 +865,12 @@ namespace HT_SECIM
         /// ustunde kirmizi serit cikar. Operator bastigi dugmenin yayina
         /// yansimadigini log'a bakmadan gorsun.
         /// </summary>
-        private void Gonderilemedi(SceneCard card)
+        private void Gonderilemedi(SceneCard card, string metin = null)
         {
             gonderilemeyen.Add(card.Scene.No);
+
+            if (metin == null) gitmediMetni.Remove(card.Scene.No);
+            else gitmediMetni[card.Scene.No] = metin;
 
             System.Media.SystemSounds.Hand.Play();
 
@@ -818,6 +931,10 @@ namespace HT_SECIM
                     if (gitti)
                         CLog.Error("VERI EKSIK GONDERILDI",
                             atlanan.Count + " komut cozulemedi | " + card.Scene.FullPath);
+                }
+                else
+                {
+                    EksikVeriyiIsle(card.Scene, atlanan);   // bos liste: eksik kalmadi
                 }
             }
 
@@ -1018,6 +1135,9 @@ namespace HT_SECIM
         /// </summary>
         private void GitmeyenleriBildir(SceneInfo scene, List<string> cozulemeyen, bool baglantiSorunu)
         {
+            // Baglanti sorununda liste eksiktir; onu "gitmedi" seridi anlatir.
+            if (!baglantiSorunu) EksikVeriyiIsle(scene, cozulemeyen);
+
             UserControl kontrol = GetPage(scene);
 
             IScenePage sayfa = kontrol as IScenePage;
@@ -1058,6 +1178,8 @@ namespace HT_SECIM
                     gitmeyen + " / " + komutlar.Count + " komut gitmedi | " + scene.FullPath);
                 return;
             }
+
+            EksikVeriyiIsle(scene, cozulemeyen);   // bos liste: eksik kalmadi
 
             CLog.Log("VERI GONDERILDI", komutlar.Count + " komut", scene.FullPath);
         }
