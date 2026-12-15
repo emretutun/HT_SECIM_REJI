@@ -247,7 +247,12 @@ namespace HT_SECIM
             // Reji yeni degeri yayina vermek istemiyorsa uyariyi elle kapatabilsin.
             lbl_veri_uyari.Click += delegate
             {
-                if (selectedCard != null)
+                if (vizUyarisi != null)
+                {
+                    // En ustteki uyari once kapanir.
+                    vizUyarisi = null;
+                }
+                else if (selectedCard != null)
                 {
                     // Once "gitmedi" seridi kapanir; altinda bekleyen yeni veri
                     // uyarisi varsa o gorunur.
@@ -314,10 +319,17 @@ namespace HT_SECIM
             bool goster = gitmedi ||
                           (selectedCard != null && yayinaGitmeyen.Contains(selectedCard.Scene.No));
 
-            // Ayni serit iki is goruyor; "gitmedi" kirmizi ve oncelikli.
-            lbl_veri_uyari.Text      = gitmedi ? UYARI_GITMEDI : UYARI_YENI_VERI;
-            lbl_veri_uyari.BackColor = gitmedi ? Tema.Al : Tema.Hazir;
-            lbl_veri_uyari.ForeColor = gitmedi ? Color.White : Color.Black;
+            // Ayni serit uc is goruyor. Oncelik: Viz yeniden baglandi (hangi
+            // kart secili olursa olsun), sonra "gitmedi", sonra yeni veri.
+            // Ilk ikisi kirmizi.
+            bool viz = vizUyarisi != null;
+            bool kirmizi = viz || gitmedi;
+
+            goster = goster || viz;
+
+            lbl_veri_uyari.Text      = viz ? vizUyarisi : gitmedi ? UYARI_GITMEDI : UYARI_YENI_VERI;
+            lbl_veri_uyari.BackColor = kirmizi ? Tema.Al : Tema.Hazir;
+            lbl_veri_uyari.ForeColor = kirmizi ? Color.White : Color.Black;
 
             lbl_veri_uyari.Visible = goster;
 
@@ -706,16 +718,19 @@ namespace HT_SECIM
                 return false;
             }
 
-            // MAIN_LAYER'a tek sahne yuklenebiliyor: yeni sahne oncekini motordan dusuruyor.
-            // Diger kartlar "hazir" gorunmeye devam ederse, olmayan container'lara komut
-            // gonderilip "failed to process command" hatalari aliniyor.
-            DigerKartlariBosalt(card);
-
+            // Once gonder, sonra kartlari bosalt: HAZIRLA gitmediyse (sablon yok,
+            // baglanti koptu) motorda hala onceki sahne duruyor, onun karti
+            // "yayinda / hazir" gorunmeye devam etmeli.
             if (!commander.Hazirla(card.Scene))
             {
                 Gonderilemedi(card);
                 return false;
             }
+
+            // MAIN_LAYER'a tek sahne yuklenebiliyor: yeni sahne oncekini motordan dusuruyor.
+            // Diger kartlar "hazir" gorunmeye devam ederse, olmayan container'lara komut
+            // gonderilip "failed to process command" hatalari aliniyor.
+            DigerKartlariBosalt(card);
 
             // Sahne yuklendikten sonra stage agacini oku: animasyon kanallarinin id'leri
             // her yuklemede degisebiliyor, keyframe hedeflerini yazabilmek icin lazim.
@@ -755,6 +770,16 @@ namespace HT_SECIM
         {
             bool gitti;
 
+            // Baglanti yoksa hicbir sey gonderme. Yoksa sayfanin butun veri
+            // komutlari (meclis sahnesinde 600'den fazla) tek tek denenir ve
+            // her biri error loguna ayri bir satir yazar.
+            if (card.State != SceneState.Bos && !commander.BagliMi)
+            {
+                CLog.Error("VER GONDERILMEDI (engine bagli degil)", card.Scene.No + " - " + card.Scene.Name);
+                Gonderilemedi(card);
+                return;
+            }
+
             if (card.State == SceneState.Bos)
             {
                 // Sahne motorda yok: yukle, stage'i oku, verileri yaz, sonra goster + IN oynat.
@@ -780,14 +805,19 @@ namespace HT_SECIM
                 // Veri + tetikleme TEK pakette gidiyor; ayri ayri gonderilince
                 // yeni degerler animasyondan once bir an ekranda goruluyor.
                 CLog.Log("VER (guncelleme)", card.Scene.Name, card.Scene.FullPath);
-                gitti = commander.Guncelle(card.Scene, VeriKomutlari(card.Scene));
+                List<string> atlanan;
+                gitti = commander.Guncelle(card.Scene, VeriKomutlari(card.Scene), out atlanan);
 
-                if (!gitti)
+                if (!gitti || atlanan.Count > 0)
                 {
-                    // Paket gitmedi: sayfanin "sahneye yazdim" kaydi (meclis
-                    // koltuk renkleri) gecersiz, sonraki VER bastan yazsin.
-                    IScenePage sayfa = GetPage(card.Scene) as IScenePage;
-                    if (sayfa != null) sayfa.Sifirla();
+                    // Paket gitmedi ya da bazi komutlar cozulemedigi icin pakete
+                    // girmedi: sayfanin "sahneye yazdim" kaydi (meclis koltuk
+                    // renkleri) o komutlar icin gecersiz.
+                    GitmeyenleriBildir(card.Scene, atlanan, !gitti);
+
+                    if (gitti)
+                        CLog.Error("VERI EKSIK GONDERILDI",
+                            atlanan.Count + " komut cozulemedi | " + card.Scene.FullPath);
                 }
             }
 
@@ -802,6 +832,9 @@ namespace HT_SECIM
             }
 
             gonderilemeyen.Remove(card.Scene.No);
+
+            // Sahne yeniden yayina alindi: "Viz yeniden baglandi" uyarisi isini gordu.
+            vizUyarisi = null;
 
             // Kutulardaki yeni degerler artik yayinda.
             yayinaGitmeyen.Remove(card.Scene.No);
@@ -849,6 +882,9 @@ namespace HT_SECIM
                     " (motora " + yuklenen.Scene.Name + " yuklendi)");
 
                 c.State = SceneState.Bos;
+
+                // Sahne motordan dustu: onun "gitmedi" uyarisi da anlamini yitirdi.
+                gonderilemeyen.Remove(c.Scene.No);
             }
 
             if (onAirCard != null && onAirCard != yuklenen)
@@ -970,6 +1006,32 @@ namespace HT_SECIM
             return komutlar ?? new List<string>();
         }
 
+        /// <summary>
+        /// Sayfa "bunu sahneye yazdim" diye durum tutuyor olabilir (meclis
+        /// koltuk renkleri). Gitmeyen komutlar ona bildirilir.
+        ///
+        /// Baglanti yuzunden gitmeyen varsa hangisinin ulastigi bilinemez:
+        /// kayit tamamen unutturulur, bir sonraki VER hepsini bastan yazar.
+        /// Yalnizca cozulemeyenler varsa (sahnede o nesne yok - kalici durum)
+        /// sayfa sadece o komutlari unutur; yoksa tek eksik kanal yuzunden her
+        /// VER'de 600 koltuk bastan gonderilirdi.
+        /// </summary>
+        private void GitmeyenleriBildir(SceneInfo scene, List<string> cozulemeyen, bool baglantiSorunu)
+        {
+            UserControl kontrol = GetPage(scene);
+
+            IScenePage sayfa = kontrol as IScenePage;
+            IKomutTakibi takip = kontrol as IKomutTakibi;
+
+            if (baglantiSorunu || takip == null)
+            {
+                if (sayfa != null) sayfa.Sifirla();
+                return;
+            }
+
+            foreach (string komut in cozulemeyen) takip.Gitmedi(komut);
+        }
+
         /// <summary> Sahnenin sayfasindaki degerleri Viz'e yazar. </summary>
         private void VeriGonder(SceneInfo scene)
         {
@@ -977,17 +1039,20 @@ namespace HT_SECIM
             if (komutlar.Count == 0) return;
 
             int gitmeyen = 0;
+            List<string> cozulemeyen = new List<string>();
 
             foreach (string komut in komutlar)
-                if (!commander.GonderHam(komut)) gitmeyen++;
+            {
+                bool cozulemedi;
+                if (commander.GonderHam(komut, out cozulemedi)) continue;
 
-            // Sayfa "bunu sahneye yazdim" diye durum tutuyor olabilir (meclis
-            // koltuk renkleri). Komutlardan biri bile gitmediyse o kayit artik
-            // guvenilmez: unutturulur, bir sonraki VER hepsini bastan yazar.
+                gitmeyen++;
+                if (cozulemedi) cozulemeyen.Add(komut);
+            }
+
             if (gitmeyen > 0)
             {
-                IScenePage sayfa = GetPage(scene) as IScenePage;
-                if (sayfa != null) sayfa.Sifirla();
+                GitmeyenleriBildir(scene, cozulemeyen, gitmeyen > cozulemeyen.Count);
 
                 CLog.Error("VERI EKSIK GONDERILDI",
                     gitmeyen + " / " + komutlar.Count + " komut gitmedi | " + scene.FullPath);
@@ -1165,6 +1230,12 @@ namespace HT_SECIM
             {
                 UpdateConnectionUI();
 
+                if (baglantiKoptu)
+                {
+                    baglantiKoptu = false;
+                    YenidenBaglandi();
+                }
+
                 if (!CommandRepository.BaglanincaHazirla) return;
                 if (selectedCard == null) return;
                 if (onAirCard != null) return;
@@ -1177,7 +1248,77 @@ namespace HT_SECIM
 
         private void Engine_OnDisconnected(VizEngine en)
         {
-            SafeInvoke(UpdateConnectionUI);
+            SafeInvoke(delegate
+            {
+                UpdateConnectionUI();
+
+                // Motorda sahne varken koptuysa, geri gelince kartlarin
+                // gosterdigi durum dogrulanmali.
+                foreach (SceneCard c in cards)
+                    if (c.State != SceneState.Bos) { baglantiKoptu = true; break; }
+            });
+        }
+
+        /// <summary> Motorda sahne yukluyken baglanti koptu; geri gelince kontrol edilecek. </summary>
+        private bool baglantiKoptu;
+
+        /// <summary> Baglanti geri gelince gosterilen serit metni; null ise yok. </summary>
+        private string vizUyarisi;
+
+        private const string UYARI_VIZ_BOS =
+            "VIZ YENİDEN BAŞLADI  —  Motorda sahne yok, ekranda grafik yok. Yeniden yayına almak için VER'e basınız.";
+
+        private const string UYARI_VIZ_KONTROL =
+            "VIZ BAĞLANTISI YENİDEN KURULDU  —  Ekranı kontrol edin; grafik görünmüyorsa AL, sonra VER'e basınız.";
+
+        /// <summary>
+        /// Baglanti, motorda sahne varken kopup geri geldi. Iki ihtimal var:
+        /// ag kesintisi (sahne hala motorda) ya da Viz yeniden basladi (motor
+        /// bos). Ikincisinde kartlar "yayinda / hazir" gorunmeye devam ederse
+        /// operator VER'e basar ve olmayan sahneye yalnizca guncelleme gider.
+        ///
+        /// Motora soruluyor: katman bossa kartlar BOS'a cekilir. Sahne duruyorsa
+        /// ya da ogrenilemiyorsa kartlara dokunulmaz, operator uyarilir.
+        /// Her durumda sayfalarin "sahneye yazdim" kayitlari silinir: bir
+        /// sonraki VER butun degerleri bastan yazar.
+        /// </summary>
+        private void YenidenBaglandi()
+        {
+            foreach (SceneCard c in cards)
+            {
+                if (c.State == SceneState.Bos) continue;
+
+                IScenePage sayfa = GetPage(c.Scene) as IScenePage;
+                if (sayfa != null) sayfa.Sifirla();
+            }
+
+            bool? yuklu = commander.SahneYukluMu();
+
+            if (yuklu == false)
+            {
+                CLog.Error("VIZ YENIDEN BASLAMIS", "motorda sahne yok, kartlar bosaltildi");
+
+                foreach (SceneCard c in cards)
+                    if (c.State != SceneState.Bos) c.State = SceneState.Bos;
+
+                onAirCard = null;
+                lbl_onair.BackColor = Tema.Bos;
+
+                vizUyarisi = UYARI_VIZ_BOS;
+            }
+            else
+            {
+                CLog.Error("VIZ BAGLANTISI YENIDEN KURULDU",
+                    yuklu == true ? "sahne motorda duruyor, kart durumlari korundu"
+                                  : "sahnenin motorda olup olmadigi ogrenilemedi, kart durumlari korundu");
+
+                vizUyarisi = UYARI_VIZ_KONTROL;
+            }
+
+            System.Media.SystemSounds.Hand.Play();
+
+            UpdateHead();
+            UyariyiTazele();
         }
 
         #region Otomatik baglanti ve nabiz

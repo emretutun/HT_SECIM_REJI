@@ -8,6 +8,17 @@ namespace HT_SECIM.UI
     /// Her sahnenin agaci farkli oldugu icin komutlari sayfanin kendisi uretir;
     /// gonderme isini Form1 + VizCommander yapar.
     /// </summary>
+    /// <summary>
+    /// "Sunu sahneye yazdim" diye komut bazinda kayit tutan sayfalar icin
+    /// (meclis koltuk renkleri). Bir komut cozulemedigi icin gitmediyse sayfa
+    /// yalnizca O komutun kaydini unutur; butun kaydi silip 600 koltugu
+    /// bastan gondermeye gerek kalmaz.
+    /// </summary>
+    public interface IKomutTakibi
+    {
+        void Gitmedi(string komut);
+    }
+
     public interface IScenePage
     {
         /// <summary> Sayfanin bagli oldugu sahne. </summary>

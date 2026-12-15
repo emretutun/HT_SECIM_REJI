@@ -22,7 +22,7 @@ namespace HT_SECIM.UI
     /// Vekili olmayan ittifak da gosteriliyor (0 yazar) - tanimli oldugu surece.
     /// Karsiligi olmayan slotlar gizleniyor.
     /// </summary>
-    public partial class Page14_MvMeclisIttifak : UserControl, IScenePage
+    public partial class Page14_MvMeclisIttifak : UserControl, IScenePage, IKomutTakibi
     {
         /// <summary> Sahnedeki koltuk sayisi. </summary>
         private const int KOLTUK_SAYISI = 600;
@@ -46,6 +46,25 @@ namespace HT_SECIM.UI
 
         /// <summary> Ayni "acikta kaldi" satirini her VER'de yeniden yazmamak icin. </summary>
         private int sonAciktaKalan = -1;
+
+        /// <summary> Rengi tanimsiz ittifakin koltuklarina yazilan notr gri (r;g;b). </summary>
+        private const string RENKSIZ_KOLTUK = "128;128;128";
+
+        /// <summary> Son uretilen koltuk komutu -> koltuk numarasi. </summary>
+        private readonly Dictionary<string, int> komutKoltuk = new Dictionary<string, int>();
+
+        /// <summary>
+        /// Koltuk komutu sahneye gitmedi: o koltuk "boyandi" sayilmasin,
+        /// bir sonraki VER yeniden denesin.
+        /// </summary>
+        public void Gitmedi(string komut)
+        {
+            int koltuk;
+            if (komut != null && komutKoltuk.TryGetValue(komut, out koltuk)) koltukRengi[koltuk] = null;
+        }
+
+        /// <summary> "Ittifak rengi yok" hatasi ittifak basina bir kez yazilsin. </summary>
+        private readonly HashSet<string> renksizUyarilan = new HashSet<string>();
 
         public SceneInfo Scene { set; get; }
 
@@ -215,20 +234,36 @@ namespace HT_SECIM.UI
             int koltuk = 1;
             int boyanan = 0;
 
+            komutKoltuk.Clear();
+
             foreach (IttifakSonuc sonuc in KoltukSirasi(secim.Kod))
             {
+                // Rengi tanimsiz / bozuk ittifak: koltuk bir onceki sahibinin
+                // renginde KALMASIN, notr renge boyansin ve hata yazilsin.
+                string renk = sonuc.Kayit.Renk;
+
+                if (sonuc.Vekil > 0 && VizYazim.YolMaterialRengi(layer, "0", renk) == null)
+                {
+                    if (renksizUyarilan.Add(sonuc.Kayit.Kod))
+                        CLog.Error("ITTIFAK RENGI YOK", sonuc.Kayit.Kod + " (" + sonuc.Vekil +
+                            " vekil) - koltuklari notr renge boyandi, Ittifak.renk doldurulmali");
+
+                    renk = RENKSIZ_KOLTUK;
+                }
+
                 for (int i = 0; i < sonuc.Vekil && koltuk <= KOLTUK_SAYISI; i++, koltuk++)
                 {
                     // Sahnede zaten bu renkteyse yeniden gonderme.
-                    if (koltukRengi[koltuk] == sonuc.Kayit.Renk) continue;
+                    if (koltukRengi[koltuk] == renk) continue;
 
                     string komut = VizYazim.YolMaterialRengi(layer,
-                        VizYazim.Yol(MECLIS_CONTAINER, koltuk.ToString()), sonuc.Kayit.Renk);
+                        VizYazim.Yol(MECLIS_CONTAINER, koltuk.ToString()), renk);
 
                     if (komut == null) continue;
 
                     komutlar.Add(komut);
-                    koltukRengi[koltuk] = sonuc.Kayit.Renk;
+                    komutKoltuk[komut] = koltuk;
+                    koltukRengi[koltuk] = renk;
                     boyanan++;
                 }
             }

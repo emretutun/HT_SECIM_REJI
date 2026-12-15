@@ -48,6 +48,29 @@ değişmez**: HAZIRLA gitmediyse kart "hazır" olmaz, VER gitmediyse "yayında"
 olmaz, AL gitmediyse kart yayında kalır. Sayfanın üstünde kırmızı
 **YAYINA GİTMEDİ** şeridi çıkar ve uyarı sesi çalar; bir sonraki başarılı
 işlemde ya da şeride tıklayınca kalkar. Kart, ekranda gerçekte olanı gösterir.
+Bağlantı tam komut gönderilirken koparsa da aynı şekilde yakalanır.
+
+Uygulama komutun engine'e **gittiğini** denetler, Viz'in onu **uyguladığını**
+değil: her komutun cevabını beklemek VER'i yavaşlatırdı.
+
+- Bağlantı yokken VER'e basılırsa hiçbir komut denenmez; log'a tek satır yazılır.
+- HAZIRLA gitmezse diğer kartlara dokunulmaz: motorda hâlâ önceki sahne durur,
+  onun kartı "yayında / hazır" görünmeye devam eder.
+
+### Viz bağlantısı kopup geri gelirse
+
+Motorda sahne varken bağlantı koparsa, geri geldiğinde uygulama katmanda sahne
+olup olmadığını motora sorar (`<LAYER> GET_OBJECT`):
+
+| Durum | Ne olur |
+|---|---|
+| Katman boş (Viz yeniden başlamış) | Bütün kartlar **boş** duruma çekilir. Kırmızı şerit: **VIZ YENİDEN BAŞLADI** — VER'e basınca sahne baştan yüklenip yayına girer |
+| Sahne duruyor ya da öğrenilemedi | Kartlara dokunulmaz. Kırmızı şerit: **VIZ BAĞLANTISI YENİDEN KURULDU** — ekranı kontrol edin; grafik yoksa AL, sonra VER |
+
+Her iki durumda uyarı sesi çalar ve sayfaların "sahneye yazdım" kayıtları
+silinir: sonraki VER bütün değerleri baştan yazar. Şerit tıklayınca ya da
+başarılı bir VER'den sonra kalkar. `BAGLANINCA_HAZIRLA = 1` ise ve kartlar
+boşaltıldıysa seçili sahne kendiliğinden yeniden HAZIRLANIR (yayına verilmez).
 
 ## Klavye
 
@@ -130,8 +153,15 @@ koltuğa en son hangi rengi yazdığını tutar ve **her VER'de yalnızca rengi
 değişen koltukları gönderir**: seçim gecesi vekil sayıları değiştikçe tekrar
 VER'e basmak koltukları da günceller, 600 komutun tamamı yeniden gitmez.
 
-- Sahne HAZIRLA ile baştan yüklenince ya da bir gönderim başarısız olunca bu
-  kayıt sıfırlanır; sonraki VER bütün koltukları baştan boyar.
+- Sahne HAZIRLA ile baştan yüklenince ya da bağlantı yüzünden bir gönderim
+  başarısız olunca bu kayıt sıfırlanır; sonraki VER bütün koltukları baştan
+  boyar.
+- Bir koltuk komutu çözülemediği için gitmezse (sahnede o koltuğun container'ı
+  bulunamadı) yalnızca **o koltuk** unutulur ve sonraki VER'de yeniden denenir;
+  diğer koltuklar baştan gönderilmez.
+- Meclis rengi tanımsız bir parti (ya da rengi tanımsız ittifak) vekil alırsa
+  koltukları **nötr griye** boyanır ve `error` loguna `MECLIS RENGI YOK` /
+  `ITTIFAK RENGI YOK` yazılır; önceki sahibinin renginde kalmaz.
 - Dağıtılan toplam vekil **azalırsa** sondaki koltuklar önceki renginde kalır
   (sahnenin boş koltuk rengi bilinmiyor). `error` loguna
   `KOLTUK ESKI RENKTE KALDI` yazılır; AL → HAZIRLA sahneyi temizler.

@@ -27,7 +27,7 @@ namespace HT_SECIM.UI
     /// 600 koltuk 600 komut demek; her VER'de yalnizca rengi degisen
     /// koltuklar gonderiliyor (secim gecesi vekil sayilari degisir).
     /// </summary>
-    public partial class Page13_MvMeclis : UserControl, IScenePage
+    public partial class Page13_MvMeclis : UserControl, IScenePage, IKomutTakibi
     {
         /// <summary> Sahnedeki koltuk sayisi. </summary>
         private const int KOLTUK_SAYISI = 600;
@@ -51,6 +51,25 @@ namespace HT_SECIM.UI
 
         /// <summary> Ayni "acikta kaldi" satirini her VER'de yeniden yazmamak icin. </summary>
         private int sonAciktaKalan = -1;
+
+        /// <summary> Meclis rengi tanimsiz partinin koltuklarina yazilan notr gri (r;g;b). </summary>
+        private const string RENKSIZ_KOLTUK = "128;128;128";
+
+        /// <summary> Son uretilen koltuk komutu -> koltuk numarasi. </summary>
+        private readonly Dictionary<string, int> komutKoltuk = new Dictionary<string, int>();
+
+        /// <summary>
+        /// Koltuk komutu sahneye gitmedi: o koltuk "boyandi" sayilmasin,
+        /// bir sonraki VER yeniden denesin.
+        /// </summary>
+        public void Gitmedi(string komut)
+        {
+            int koltuk;
+            if (komut != null && komutKoltuk.TryGetValue(komut, out koltuk)) koltukRengi[koltuk] = null;
+        }
+
+        /// <summary> "Meclis rengi yok" hatasi parti basina bir kez yazilsin. </summary>
+        private readonly HashSet<string> renksizUyarilan = new HashSet<string>();
 
         public SceneInfo Scene { set; get; }
 
@@ -221,23 +240,39 @@ namespace HT_SECIM.UI
             int koltuk = 1;
             int boyanan = 0;
 
+            komutKoltuk.Clear();
+
             foreach (Oy oy in KoltukSirasi(secim.Kod))
             {
                 Parti parti = DataService.PartiBul(oy.Kod);
                 if (parti == null) continue;
 
+                // Rengi tanimsiz / bozuk parti: koltuk bir onceki sahibinin
+                // renginde KALMASIN, notr renge boyansin ve hata yazilsin.
+                string renk = parti.MeclisRenk;
+
+                if (VizYazim.YolMaterialRengi(layer, "0", renk) == null)
+                {
+                    if (renksizUyarilan.Add(parti.Kod))
+                        CLog.Error("MECLIS RENGI YOK", parti.Kod + " (" + oy.Vekil +
+                            " vekil) - koltuklari notr renge boyandi, Parti.meclisRenk doldurulmali");
+
+                    renk = RENKSIZ_KOLTUK;
+                }
+
                 for (int i = 0; i < oy.Vekil && koltuk <= KOLTUK_SAYISI; i++, koltuk++)
                 {
                     // Sahnede zaten bu renkteyse yeniden gonderme.
-                    if (koltukRengi[koltuk] == parti.MeclisRenk) continue;
+                    if (koltukRengi[koltuk] == renk) continue;
 
                     string komut = VizYazim.YolMaterialRengi(layer,
-                        VizYazim.Yol(MECLIS_CONTAINER, koltuk.ToString()), parti.MeclisRenk);
+                        VizYazim.Yol(MECLIS_CONTAINER, koltuk.ToString()), renk);
 
                     if (komut == null) continue;
 
                     komutlar.Add(komut);
-                    koltukRengi[koltuk] = parti.MeclisRenk;
+                    komutKoltuk[komut] = koltuk;
+                    koltukRengi[koltuk] = renk;
                     boyanan++;
                 }
             }

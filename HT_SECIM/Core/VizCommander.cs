@@ -349,6 +349,38 @@ namespace HT_SECIM.Core
             get { return engine != null && engine.isConnected; }
         }
 
+        /// <summary>
+        /// Katmanda yuklu bir sahne var mi?
+        ///   true  : var
+        ///   false : katman bos (Viz yeniden baslamis)
+        ///   null  : ogrenilemedi (cevap gelmedi ya da anlasilmadi)
+        ///
+        /// Baglanti kopup geri geldiginde kartlarin gosterdigi durumun hala
+        /// dogru olup olmadigini anlamak icin.
+        /// </summary>
+        public bool? SahneYukluMu()
+        {
+            if (!BagliMi) return null;
+
+            string cevap = engine.SendAndWait(CommandRepository.Layer + " GET_OBJECT", 1500);
+
+            if (cevap == null) return null;
+
+            cevap = cevap.Trim();
+
+            if (cevap.IndexOf("ERROR", StringComparison.OrdinalIgnoreCase) >= 0) return null;
+
+            // Bos katman: bos cevap ya da icinde hicbir harf/rakam olmayan
+            // bir yer tutucu ("<>" gibi).
+            bool icerikVar = false;
+            foreach (char c in cevap)
+                if (char.IsLetterOrDigit(c) && c != '0') { icerikVar = true; break; }
+
+            CLog.Detail("SAHNE SORGUSU", CommandRepository.Layer + " -> '" + cevap + "'");
+
+            return icerikVar;
+        }
+
         /// <summary> Kok container'i gizler. Veri tazelenirken degisim ekranda gorunmesin diye. </summary>
         public bool Gizle(SceneInfo scene)
         {
@@ -373,6 +405,19 @@ namespace HT_SECIM.Core
         /// </summary>
         public bool Guncelle(SceneInfo scene, List<string> veriKomutlari)
         {
+            List<string> atlanan;
+            return Guncelle(scene, veriKomutlari, out atlanan);
+        }
+
+        /// <summary>
+        /// atlanan: cozulemedigi icin (kanal / container yolu bulunamadi) pakete
+        /// GIRMEYEN veri komutlari. Paket gitse bile bunlar sahneye yazilmadi;
+        /// "sunu yazmistim" diye durum tutan sayfa bilmeli.
+        /// </summary>
+        public bool Guncelle(SceneInfo scene, List<string> veriKomutlari, out List<string> atlanan)
+        {
+            atlanan = new List<string>();
+
             if (!BagliMi)
             {
                 CLog.Error("GUNCELLEME GONDERILMEDI (engine bagli degil)",
@@ -388,7 +433,9 @@ namespace HT_SECIM.Core
                 foreach (string komut in veriKomutlari)
                 {
                     string cozulmus = KanallariCoz(komut);
+
                     if (cozulmus != null) hepsi.Add(cozulmus);
+                    else atlanan.Add(komut);
                 }
             }
 
@@ -475,6 +522,19 @@ namespace HT_SECIM.Core
         /// <summary> Sahne sayfalarinin hazir komutu dogrudan gondermesi icin. </summary>
         public bool GonderHam(string command)
         {
+            bool cozulemedi;
+            return GonderHam(command, out cozulemedi);
+        }
+
+        /// <summary>
+        /// cozulemedi: komut baglanti yuzunden degil, icindeki kanal / container
+        /// yolu sahnede bulunamadigi icin gitmedi. Bu kalici bir durumdur
+        /// (sahnede o nesne yok); tekrar denemek sonucu degistirmez.
+        /// </summary>
+        public bool GonderHam(string command, out bool cozulemedi)
+        {
+            cozulemedi = false;
+
             if (string.IsNullOrEmpty(command)) return false;
 
             if (!BagliMi)
@@ -484,10 +544,15 @@ namespace HT_SECIM.Core
             }
 
             string cozulmus = KanallariCoz(command);
-            if (cozulmus == null) return false;   // kanal bulunamadi, hata zaten loglandi
 
-            engine.SendWithResponse(cozulmus);
-            return true;
+            if (cozulmus == null)
+            {
+                cozulemedi = true;   // kanal bulunamadi, hata zaten loglandi
+                return false;
+            }
+
+            // Baglanti tam gonderim aninda kopabilir: alt katman -1 doner.
+            return engine.SendWithResponse(cozulmus) >= 0;
         }
 
         private bool Gonder(string key, SceneInfo scene)
@@ -509,15 +574,21 @@ namespace HT_SECIM.Core
             }
 
             // Bir sablon "&&" ile birden fazla komut icerebilir.
+            // Baglanti tam gonderim aninda kopabilir: alt katman -1 doner.
+            // Parcalardan biri bile gitmediyse islem basarisiz sayilir.
+            bool hepsiGitti = true;
+
             foreach (string parca in sablon.Split(new string[] { "&&" }, StringSplitOptions.None))
             {
                 string command = parca.Trim();
                 if (command.Length == 0) continue;
 
-                engine.SendWithResponse(command);
+                if (engine.SendWithResponse(command) < 0) hepsiGitti = false;
             }
 
-            return true;
+            if (!hepsiGitti) CLog.Error("KOMUT GONDERILEMEDI (baglanti koptu)", key);
+
+            return hepsiGitti;
         }
     }
 }
