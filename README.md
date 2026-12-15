@@ -53,6 +53,9 @@ Bağlantı tam komut gönderilirken koparsa da aynı şekilde yakalanır.
 Uygulama komutun engine'e **gittiğini** denetler, Viz'in onu **uyguladığını**
 değil: her komutun cevabını beklemek VER'i yavaşlatırdı.
 
+- Karttaki VER'e kart seçilmeden basılırsa **önce kart seçilir**: sayfası açılır,
+  kutuları veriden dolar, sonra yayına gider. Uyarı şeritleri seçili karta göre
+  gösterildiği için bir işlem gitmediğinde de o kart seçilir.
 - Bağlantı yokken VER'e basılırsa hiçbir komut denenmez; log'a tek satır yazılır.
 - HAZIRLA gitmezse diğer kartlara dokunulmaz: motorda hâlâ önceki sahne durur,
   onun kartı "yayında / hazır" görünmeye devam eder.
@@ -64,7 +67,8 @@ HAZIRLA'da sahne yüklendikten sonra animasyon kanalları motordan okunur
 
 - **Okuma başarısız olursa** (3 kez denenir) sahne hazırlanmış sayılmaz: kart
   boş kalır, kırmızı **SAHNE OKUNAMADI** şeridi çıkar. Tekrar HAZIRLA / VER'e
-  basılır. Yoksa sahne tasarım değerleriyle yayına girerdi.
+  basılır. Yoksa sahne tasarım değerleriyle yayına girerdi. Kart daha önce
+  "hazır" idiyse de boşa döner.
 - **Tek tek değerler yazılamazsa** (sahnede o kanal ya da container yok) kart
   durumu değişmez ama turuncu **VERİ EKSİK YAZILDI** şeridi hangi değerlerin
   yazılamadığını söyler; ekranda onlar eski olabilir. Şeride tıklayınca kapanır

@@ -842,6 +842,12 @@ namespace HT_SECIM
             if (!commander.StageOkundu)
             {
                 CLog.Error("HAZIRLA TAMAMLANMADI (stage okunamadi)", card.Scene.FullPath);
+
+                // Kart daha once HAZIR idiyse de artik degil: sahne bastan
+                // yuklendi ve kanallari bilinmiyor. HAZIR kalirsa VER stage'i
+                // yeniden okumadan yayina verirdi.
+                card.State = SceneState.Bos;
+
                 Gonderilemedi(card, UYARI_STAGE);
                 return false;
             }
@@ -867,6 +873,10 @@ namespace HT_SECIM
         /// </summary>
         private void Gonderilemedi(SceneCard card, string metin = null)
         {
+            // Serit secili karta gore gosteriliyor: baska bir kartin dugmesine
+            // basildiysa o kart secilir, yoksa uyari gorunmezdi.
+            if (selectedCard != card) Card_OnCardClicked(card);
+
             gonderilemeyen.Add(card.Scene.No);
 
             if (metin == null) gitmediMetni.Remove(card.Scene.No);
@@ -882,6 +892,12 @@ namespace HT_SECIM
         private void Card_OnVerClicked(SceneCard card)
         {
             bool gitti;
+
+            // Karttaki VER'e, kart SECILMEDEN basilabilir. Sayfa kutulari ilk
+            // kez ekrana gelince doluyor: hic acilmamis sayfa bos kutularla
+            // yayina girerdi. Kart once secilir; sayfasi acilir, veriden dolar
+            // ve operator yayina gideni (ve uyarilarini) gorur.
+            if (selectedCard != card) Card_OnCardClicked(card);
 
             // Baglanti yoksa hicbir sey gonderme. Yoksa sayfanin butun veri
             // komutlari (meclis sahnesinde 600'den fazla) tek tek denenir ve
