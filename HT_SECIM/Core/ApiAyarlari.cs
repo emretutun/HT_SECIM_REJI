@@ -16,6 +16,7 @@ namespace HT_SECIM.Core
     {
         /// <summary> API mi kullanilacak yoksa yerel veri.json mu. </summary>
         public static bool ApiKullan { private set; get; }
+        public static bool YerelSecildi { private set; get; }
 
         /// <summary> "http://localhost:5188" - sonunda / olmadan. </summary>
         public static string Adres { private set; get; }
@@ -34,8 +35,9 @@ namespace HT_SECIM.Core
 
         public static void Load()
         {
-            // Dosya yoksa uygulama API'siz calismaya devam etsin.
+            // Yerel dosyayı kullanmak için açıkça KAYNAK = JSON seçilmeli.
             ApiKullan  = false;
+            YerelSecildi = false;
             Adres      = "";
             Anahtar    = "";
             Aralik      = 25;
@@ -52,6 +54,7 @@ namespace HT_SECIM.Core
                 switch (key)
                 {
                     case "KAYNAK":
+                        YerelSecildi = val.Equals("JSON", StringComparison.OrdinalIgnoreCase);
                         ApiKullan = val.Equals("API", StringComparison.OrdinalIgnoreCase);
                         break;
 
@@ -77,10 +80,11 @@ namespace HT_SECIM.Core
                 }
             }
 
-            if (ApiKullan && Adres.Length == 0)
+            if (!YerelSecildi && (!ApiKullan || Adres.Length == 0))
             {
-                CLog.Error("API ADRESI YOK", "api dosyasinda ADRES bos; veri.json'a donuluyor.");
+                CLog.Error("VERI AYARI HATALI", "api dosyasinda KAYNAK ve ADRES kontrol edilmeli.");
                 ApiKullan = false;
+                return;
             }
 
             CLog.Log("API AYARLARI",

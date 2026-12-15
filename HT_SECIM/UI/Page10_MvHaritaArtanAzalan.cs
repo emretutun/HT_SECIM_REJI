@@ -188,7 +188,7 @@ namespace HT_SECIM.UI
             RenkYaz(komutlar, layer, RENK_SABIT_KUTU,  Durum.Sabit);
 
             for (int plaka = ILK_PLAKA; plaka <= SON_PLAKA; plaka++)
-                RenkYaz(komutlar, layer, PlakaContainer(plaka), IlDurumu(plaka));
+                RenkYaz(komutlar, layer, PlakaContainer(plaka), IlDurumu(IlFarki(plaka)));
 
             return komutlar;
         }
@@ -208,7 +208,7 @@ namespace HT_SECIM.UI
 
         #region Karsilastirma
 
-        private enum Durum { Artan, Azalan, Sabit }
+        private enum Durum { Artan, Azalan, Sabit, VeriYok }
 
         /// <summary> Farkin mutlak degeri bu sinirin altindaysa il "degismedi" sayilir. </summary>
         private int SabitEsik
@@ -222,6 +222,7 @@ namespace HT_SECIM.UI
         /// </summary>
         private string DurumRengi(Durum durum)
         {
+            if (durum == Durum.VeriYok) return DataService.NotrHaritaRengi;
             if (durum == Durum.Sabit)
             {
                 string sabit = CommandRepository.Sablon("PARTI_SABIT");
@@ -239,31 +240,17 @@ namespace HT_SECIM.UI
         }
 
         /// <summary> Partinin bu ildeki oy oraninin iki secim arasindaki farki (x100). </summary>
-        private int IlFarki(int plaka)
+        private int? IlFarki(int plaka)
         {
-            Parti parti = SeciliParti;
-            Secim yeni = SeciliYeni;
-            Secim eski = SeciliEski;
-
-            if (parti == null || yeni == null || eski == null) return 0;
-
-            Oy oyYeni = DataService.OyBul(yeni.Kod, plaka, parti.Kod);
-            Oy oyEski = DataService.OyBul(eski.Kod, plaka, parti.Kod);
-
-            // Iki secimin birinde ilin kaydi yoksa fark hesaplanamaz;
-            // "degismedi" sayip haritayi yanlis boyamamis oluyoruz.
-            if (oyYeni == null || oyEski == null) return 0;
-
-            return oyYeni.Oran - oyEski.Oran;
+            return DataService.IlOranFarki(SeciliYeni, SeciliEski, plaka,
+                SeciliParti == null ? null : SeciliParti.Kod);
         }
 
-        private Durum IlDurumu(int plaka)
+        private Durum IlDurumu(int? fark)
         {
-            int fark = IlFarki(plaka);
-
-            if (Math.Abs(fark) < SabitEsik) return Durum.Sabit;
-
-            return (fark > 0) ? Durum.Artan : Durum.Azalan;
+            if (!fark.HasValue) return Durum.VeriYok;
+            if (fark.Value == 0 || Math.Abs(fark.Value) < SabitEsik) return Durum.Sabit;
+            return fark.Value > 0 ? Durum.Artan : Durum.Azalan;
         }
 
         #endregion
@@ -324,14 +311,19 @@ namespace HT_SECIM.UI
                 Il il = DataService.IlBul(plaka);
                 if (il == null) continue;
 
-                Durum durum = IlDurumu(plaka);
-                int fark = IlFarki(plaka);
+                int? fark = IlFarki(plaka);
+                Durum durum = IlDurumu(fark);
+                if (durum == Durum.VeriYok)
+                {
+                    lst_iller.Items.Add(plaka.ToString("00") + " " + il.Ad.PadRight(16) + "   VERİ YOK");
+                    continue;
+                }
 
                 if (durum == Durum.Artan) artan++;
                 else if (durum == Durum.Azalan) azalan++;
                 else sabit++;
 
-                lst_iller.Items.Add(SatirYazisi(plaka, il, fark, durum, basamak));
+                lst_iller.Items.Add(SatirYazisi(plaka, il, fark.Value, durum, basamak));
             }
 
             lst_iller.EndUpdate();

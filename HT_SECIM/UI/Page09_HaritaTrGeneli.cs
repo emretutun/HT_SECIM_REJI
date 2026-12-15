@@ -37,8 +37,8 @@ namespace HT_SECIM.UI
         private bool kuruldu = false;
         private bool yukleniyor = false;
 
-        /// <summary> Haritanin en son hangi secimle boyandigi; bosuna 81 komut gitmesin. </summary>
-        private string haritaSecimi = null;
+        // Aynı seçimde de il lideri değişebilir. Her VER'de güncel renkleri karşılaştır.
+        private readonly string[] ilRenkleri = new string[SON_PLAKA + 1];
 
         public SceneInfo Scene { set; get; }
 
@@ -148,7 +148,7 @@ namespace HT_SECIM.UI
         /// <summary> Sahne bastan yuklendi, harita da tasarim halinde geldi. </summary>
         public void Sifirla()
         {
-            haritaSecimi = null;
+            Array.Clear(ilRenkleri, 0, ilRenkleri.Length);
         }
 
         public List<string> VeriKomutlari()
@@ -204,25 +204,20 @@ namespace HT_SECIM.UI
             return komutlar;
         }
 
-        /// <summary>
-        /// Her ili o ilde kazananin rengiyle boyar. Kazananlar sadece secim
-        /// degisince degisir, bosuna 81 komut gonderilmiyor.
-        /// </summary>
         private void HaritayiBoya(List<string> komutlar, string layer)
         {
             Secim secim = SeciliSecim;
             if (secim == null) return;
 
-            if (haritaSecimi == secim.Kod) return;
-            haritaSecimi = secim.Kod;
-
             for (int plaka = ILK_PLAKA; plaka <= SON_PLAKA; plaka++)
             {
-                Aday kazanan = Kazanan(secim.Kod, plaka);
-                if (kazanan == null) continue;
+                Aday lider = Kazanan(secim.Kod, plaka);
+                string renk = lider == null ? DataService.NotrHaritaRengi
+                    : VizYazim.HaritaRengi(lider.HaritaRenkGenel);
+                if (ilRenkleri[plaka] == renk) continue;
 
-                string komut = VizYazim.MaterialRengi(layer, PlakaAdi(plaka), kazanan.HaritaRenkGenel);
-                if (komut != null) komutlar.Add(komut);
+                komutlar.Add(VizYazim.MaterialRengi(layer, PlakaAdi(plaka), renk));
+                ilRenkleri[plaka] = renk;
             }
         }
 
@@ -234,15 +229,8 @@ namespace HT_SECIM.UI
         /// <summary> Bir ilde en cok oyu alan aday. Kayit yoksa null. </summary>
         private static Aday Kazanan(string secimKod, int plaka)
         {
-            IlSonucu sonuc = DataService.SonucBul(secimKod, plaka);
-            if (sonuc == null) return null;
-
-            Oy enIyi = null;
-
-            foreach (Oy oy in sonuc.Oylar)
-                if (enIyi == null || oy.Oran > enIyi.Oran) enIyi = oy;
-
-            return (enIyi == null) ? null : DataService.AdayBul(enIyi.Kod);
+            string kod = DataService.LiderKodu(secimKod, plaka);
+            return kod == null ? null : DataService.AdayBul(kod);
         }
 
         #endregion
@@ -339,15 +327,17 @@ namespace HT_SECIM.UI
                 if (il == null) continue;
 
                 Aday kazanan = Kazanan(secimKod, plaka);
-                string ad = (kazanan == null) ? "-" : kazanan.Ad;
-
-                if (kazanan != null)
+                if (kazanan == null)
                 {
-                    if (sayac.ContainsKey(ad)) sayac[ad]++;
-                    else sayac[ad] = 1;
+                    lst_iller.Items.Add(plaka.ToString("00") + " " + il.Ad.PadRight(16) + "LİDER YOK");
+                    continue;
                 }
 
-                int oran = (kazanan == null) ? 0 : DataService.Oran(secimKod, plaka, kazanan.Kod);
+                string ad = kazanan.Ad;
+                if (sayac.ContainsKey(ad)) sayac[ad]++;
+                else sayac[ad] = 1;
+
+                int oran = DataService.Oran(secimKod, plaka, kazanan.Kod);
 
                 lst_iller.Items.Add(plaka.ToString("00") + " " + il.Ad.PadRight(16) +
                                     ad.PadRight(14) + VizYazim.Bicimle(oran, basamak).PadLeft(6));
@@ -358,7 +348,7 @@ namespace HT_SECIM.UI
             List<string> ozet = new List<string>();
             foreach (KeyValuePair<string, int> kv in sayac) ozet.Add(kv.Key + " " + kv.Value);
 
-            lbl_iller.Text = "İL BAZINDA KAZANAN   —   " + string.Join(" / ", ozet.ToArray());
+            lbl_iller.Text = "İL BAZINDA LİDER   —   " + string.Join(" / ", ozet.ToArray());
         }
 
         private void YenidenBicimle()

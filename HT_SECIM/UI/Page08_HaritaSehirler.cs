@@ -42,12 +42,8 @@ namespace HT_SECIM.UI
         private bool kuruldu = false;
         private bool yukleniyor = false;
 
-        /// <summary>
-        /// Haritanin en son hangi secimle boyandigi. Kazananlar sadece secim
-        /// degisince degisir; sehir degisince 81 rengi tekrar gondermek bosuna.
-        /// Sahne yeniden yuklenirse Sifirla() bunu bosaltiyor.
-        /// </summary>
-        private string haritaSecimi = null;
+        // Aynı seçimde de il lideri değişebilir. Her VER'de güncel renkleri karşılaştır.
+        private readonly string[] ilRenkleri = new string[SON_PLAKA + 1];
 
         /// <summary> En son vurgulanan il. Sadece onu kapatmak yetiyor, 81'ini degil. </summary>
         private int vurgulananPlaka = 0;
@@ -169,7 +165,7 @@ namespace HT_SECIM.UI
         /// </summary>
         public void Sifirla()
         {
-            haritaSecimi = null;
+            Array.Clear(ilRenkleri, 0, ilRenkleri.Length);
             vurgulananPlaka = 0;
         }
 
@@ -268,11 +264,9 @@ namespace HT_SECIM.UI
             Secim secim = SeciliSecim;
             Aday kazanan = (secim == null) ? null : Kazanan(secim.Kod, il.Plaka);
 
-            if (kazanan != null)
-            {
-                string renk = VizYazim.YolMaterialRengi(layer, secili + "/1", kazanan.HaritaRenk);
-                if (renk != null) komutlar.Add(renk);
-            }
+            string vurgu = kazanan == null ? DataService.NotrHaritaRengi
+                : VizYazim.HaritaRengi(kazanan.HaritaRenk);
+            komutlar.Add(VizYazim.YolMaterialRengi(layer, secili + "/1", vurgu));
 
             // Ilin kendi director'u: ILLER_GELIS'in altinda, adi plaka.
             // Ic ice olsa da director'e adiyla ulasiliyor.
@@ -282,41 +276,28 @@ namespace HT_SECIM.UI
                 komutlar.Add(sablon.Replace("{director}", PlakaAdi(il.Plaka)));
         }
 
-        /// <summary>
-        /// Her ili o ilde kazananin rengiyle boyar - 81 komut.
-        /// Kazananlar sadece secim degisince degisir; ayni secimle sehir
-        /// degistirildiginde tekrar gondermeye gerek yok.
-        /// </summary>
         private void HaritayiBoya(List<string> komutlar, string layer)
         {
             Secim secim = SeciliSecim;
             if (secim == null) return;
 
-            if (haritaSecimi == secim.Kod) return;
-            haritaSecimi = secim.Kod;
-
             for (int plaka = ILK_PLAKA; plaka <= SON_PLAKA; plaka++)
             {
-                Aday kazanan = Kazanan(secim.Kod, plaka);
-                if (kazanan == null) continue;
+                Aday lider = Kazanan(secim.Kod, plaka);
+                string renk = lider == null ? DataService.NotrHaritaRengi
+                    : VizYazim.HaritaRengi(lider.HaritaRenk);
+                if (ilRenkleri[plaka] == renk) continue;
 
-                string komut = VizYazim.MaterialRengi(layer, PlakaAdi(plaka), kazanan.HaritaRenk);
-                if (komut != null) komutlar.Add(komut);
+                komutlar.Add(VizYazim.MaterialRengi(layer, PlakaAdi(plaka), renk));
+                ilRenkleri[plaka] = renk;
             }
         }
 
         /// <summary> Bir ilde en cok oyu alan aday. Kayit yoksa null. </summary>
         private static Aday Kazanan(string secimKod, int plaka)
         {
-            IlSonucu sonuc = DataService.SonucBul(secimKod, plaka);
-            if (sonuc == null) return null;
-
-            Oy enIyi = null;
-
-            foreach (Oy oy in sonuc.Oylar)
-                if (enIyi == null || oy.Oran > enIyi.Oran) enIyi = oy;
-
-            return (enIyi == null) ? null : DataService.AdayBul(enIyi.Kod);
+            string kod = DataService.LiderKodu(secimKod, plaka);
+            return kod == null ? null : DataService.AdayBul(kod);
         }
 
         #endregion

@@ -170,7 +170,8 @@ namespace HT_SECIM.Core
 
             SecimVerisi veri = JsonConvert.DeserializeObject<SecimVerisi>(json);
 
-            if (veri == null || veri.Iller.Count == 0)
+            if (veri == null || veri.Iller == null || veri.Iller.Count == 0 ||
+                veri.Secimler == null || veri.Secimler.Count == 0)
             {
                 Koptu("API bos veri dondu");
                 return null;

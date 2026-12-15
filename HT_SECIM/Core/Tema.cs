@@ -15,8 +15,7 @@ namespace HT_SECIM.Core
     /// serit ve etiketleri, onizleme resmi) Tag'inde TEMA_DISI tasir.
     /// Yazi tipi degismesin isteyen (log konsolu gibi) MONO tasir.
     ///
-    /// Palet karanlik rejide ekran parlatmasin diye koyu; vurgu rengi
-    /// Haberturk kirmizisi.
+    /// Mavi seçili sahneyi, kırmızı yayındaki sahneyi gösterir.
     /// </summary>
     public static class Tema
     {
@@ -26,38 +25,38 @@ namespace HT_SECIM.Core
         /// <summary> Tag'inde bu gecen kontrolun yazi tipi degistirilmez. </summary>
         public const string MONO = "MONO";
 
-        public static readonly Color Zemin      = Color.FromArgb(234, 245, 234);
-        public static readonly Color Panel      = Color.FromArgb(234, 245, 234);
-        public static readonly Color Yuzey      = Color.FromArgb(222, 226, 222);
+        public static readonly Color Zemin      = Color.FromArgb(237, 242, 248);
+        public static readonly Color Panel      = Color.FromArgb(245, 248, 252);
+        public static readonly Color Yuzey      = Color.FromArgb(222, 231, 242);
         public static readonly Color Girdi      = Color.White;
-        public static readonly Color Cizgi      = Color.FromArgb(186, 194, 186);
+        public static readonly Color Cizgi      = Color.FromArgb(188, 202, 221);
 
-        public static readonly Color Metin      = Color.FromArgb( 24,  26,  24);
-        public static readonly Color SolukMetin = Color.FromArgb( 92,  98,  92);
+        public static readonly Color Metin      = Color.FromArgb(24, 42, 64);
+        public static readonly Color SolukMetin = Color.FromArgb(76, 96, 117);
 
         /// <summary> Sahne kartlarinin durdugu sol panel. </summary>
-        public static readonly Color KartPaneli      = Color.FromArgb(120, 150, 190);
-        public static readonly Color KartPaneliMetin = Color.White;
+        public static readonly Color KartPaneli      = Color.FromArgb(24, 42, 65);
+        public static readonly Color KartPaneliMetin = Color.FromArgb(177, 212, 235);
 
         /// <summary> Ust serit. </summary>
-        public static readonly Color UstSerit   = Color.Silver;
+        public static readonly Color UstSerit   = Color.FromArgb(14, 28, 47);
 
-        /// <summary> Haberturk kirmizisi - secim ve vurgu. </summary>
-        public static readonly Color Vurgu      = Color.FromArgb(214,   0,  28);
+        /// <summary> Seçili sahne ve vurgu. </summary>
+        public static readonly Color Vurgu      = Color.FromArgb(0, 100, 153);
 
         // --- sahne durumlari ---
-        public static readonly Color Bos        = Color.FromArgb( 88,  92, 100);
-        public static readonly Color Hazir      = Color.FromArgb(240, 176,   0);
-        public static readonly Color Yayinda    = Color.FromArgb(226,  42,  42);
+        public static readonly Color Bos        = Color.FromArgb(62, 81, 104);
+        public static readonly Color Hazir      = Color.FromArgb(255, 198, 62);
+        public static readonly Color Yayinda    = Color.FromArgb(209, 36, 57);
 
         // --- eylem butonlari ---
         // VER ile AL ayni yesil olmamali: canli yayinda "ekrana ver" ile
         // "ekrandan al" ayni gorunurse yanlis dugmeye basmak an meselesi.
-        public static readonly Color Ver        = Color.FromArgb( 26, 160,  74);
-        public static readonly Color Al         = Color.FromArgb(176,  48,  44);
-        public static readonly Color HazirlaBtn = Color.FromArgb(214, 158,   0);
-        public static readonly Color Pasif      = Color.FromArgb(196, 200, 196);
-        public static readonly Color PasifMetin = Color.FromArgb(126, 130, 126);
+        public static readonly Color Ver        = Color.FromArgb(0, 127, 88);
+        public static readonly Color Al         = Color.FromArgb(192, 42, 64);
+        public static readonly Color HazirlaBtn = Color.FromArgb(255, 193, 57);
+        public static readonly Color Pasif      = Color.FromArgb(213, 223, 234);
+        public static readonly Color PasifMetin = Color.FromArgb(76, 96, 117);
 
         public const string YaziTipi = "Segoe UI";
 
@@ -115,6 +114,11 @@ namespace HT_SECIM.Core
                 liste.BackColor   = Girdi;
                 liste.ForeColor   = SolukMetin;
                 liste.BorderStyle = BorderStyle.None;
+                if (liste.Name == "lst_iller")
+                {
+                    liste.Font = new Font("Consolas", 9.5F);
+                    liste.HorizontalScrollbar = true;
+                }
                 return;
             }
 
@@ -152,6 +156,7 @@ namespace HT_SECIM.Core
         /// <summary> Butonu duz, cercevesiz ve verilen renkte cizer. </summary>
         public static void Dugme(Button dugme, Color arka, Color yazi)
         {
+            dugme.Cursor = Cursors.Hand;
             dugme.FlatStyle = FlatStyle.Flat;
             dugme.BackColor = arka;
             dugme.ForeColor = yazi;

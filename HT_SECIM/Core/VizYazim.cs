@@ -158,6 +158,18 @@ namespace HT_SECIM.Core
                    Birim(p[0]) + " " + Birim(p[1]) + " " + Birim(p[2]);
         }
 
+        // Renk eksikse önceki liderin rengini sahnede bırakma.
+        public static string HaritaRengi(string renk)
+        {
+            string[] rgb = Renk(renk);
+            byte deger;
+            if (rgb == null) return Data.DataService.NotrHaritaRengi;
+            foreach (string kanal in rgb)
+                if (!byte.TryParse(kanal, NumberStyles.Integer, CultureInfo.InvariantCulture, out deger))
+                    return Data.DataService.NotrHaritaRengi;
+            return renk;
+        }
+
         /// <summary>
         /// Bir rengin daha koyu / daha parlak tonu. "18;76;190" x 1.3 -> "23;99;247"
         /// Parti haritalarinda artan ve azalan tonlari partinin kendi renginden

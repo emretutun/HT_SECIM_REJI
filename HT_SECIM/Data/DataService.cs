@@ -245,6 +245,42 @@ namespace HT_SECIM.Data
             return sonuclar.TryGetValue(SonucKey(secimKod, plaka), out s) ? s : null;
         }
 
+        // Sonuç olmayan veya birinciliğin paylaşıldığı illerde taraf rengi kullanılmaz.
+        public const string NotrHaritaRengi = "115;128;145";
+
+        public static string LiderKodu(string secimKod, int plaka)
+        {
+            IlSonucu sonuc = SonucBul(secimKod, plaka);
+            if (sonuc == null || sonuc.GecerliOy <= 0) return null;
+
+            long enYuksek = 0;
+            string lider = null;
+            foreach (Oy oy in sonuc.Oylar)
+            {
+                if (oy.OySayisi > enYuksek)
+                {
+                    enYuksek = oy.OySayisi;
+                    lider = oy.Kod;
+                }
+                else if (oy.OySayisi == enYuksek) lider = null;
+            }
+            return lider;
+        }
+
+        // Sıfır oy alan aday ile sayımı başlamamış ili ayır.
+        public static int? IlOranFarki(Secim yeni, Secim eski, int plaka, string kod)
+        {
+            if (yeni == null || eski == null || string.IsNullOrEmpty(kod)) return null;
+            IlSonucu a = SonucBul(yeni.Kod, plaka);
+            IlSonucu b = SonucBul(eski.Kod, plaka);
+            if (a == null || b == null || a.GecerliOy <= 0 || b.GecerliOy <= 0) return null;
+
+            Oy simdi = OyBul(yeni.Kod, plaka, kod);
+            Oy once = OyBul(eski.Kod, plaka, kod);
+            if (simdi == null || once == null) return null;
+            return simdi.Oran - once.Oran;
+        }
+
         /// <summary> Bir adayin/partinin belirli ildeki oyu. Yoksa null. </summary>
         public static Oy OyBul(string secimKod, int plaka, string kod)
         {

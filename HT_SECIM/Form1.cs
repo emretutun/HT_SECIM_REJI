@@ -96,6 +96,7 @@ namespace HT_SECIM
             UpdateConnectionUI();
 
             TemayiUygula();
+            OperatorPaneliniKur();
             AramayiKur();
             KlavyeyiKur();
             VeriKaynaginiKur();
@@ -126,28 +127,27 @@ namespace HT_SECIM
 
         #region Veri kaynagi
 
-        /// <summary>
-        /// Acilista veri nereden gelecek.
-        ///
-        /// API modunda bile once ONBELLEK dosyasi okunuyor: uygulama API
-        /// kapaliyken ya da ag yokken acilsa bile son bilinen veriyle
-        /// basliyor, bos ekranla karsilasilmiyor. Gercek veri birkac saniye
-        /// sonra arka planda gelip uzerine yaziyor.
-        /// </summary>
+        // Örnek veri yalnızca açıkça seçilen yerel modda kullanılabilir.
         private void VeriyiIlkYukle()
         {
-            if (ApiAyarlari.ApiKullan && File.Exists(ConfigPaths.CacheFile))
+            if (!ApiAyarlari.ApiKullan)
             {
-                if (DataService.DosyadanYukle(ConfigPaths.CacheFile))
-                {
-                    CLog.Log("VERI ONBELLEKTEN", ConfigPaths.CacheFile);
-                    return;
-                }
-
-                CLog.Error("ONBELLEK OKUNAMADI", "veri.json'a donuluyor");
+                if (ApiAyarlari.YerelSecildi) DataService.Load();
+                return;
             }
 
-            DataService.Load();
+            if (File.Exists(ConfigPaths.CacheFile) && DataService.DosyadanYukle(ConfigPaths.CacheFile)
+                && VeriVar)
+            {
+                CLog.Log("VERI ONBELLEKTEN", ConfigPaths.CacheFile);
+                return;
+            }
+            CLog.Log("API BEKLENIYOR", "Geçerli önbellek yok. İlk veri gelene kadar HAZIRLA ve VER kapalı.");
+        }
+
+        private static bool VeriVar
+        {
+            get { return DataService.Yuklendi && DataService.Veri.Secimler.Count > 0 && DataService.Veri.Iller.Count > 0; }
         }
 
         private void VeriKaynaginiKur()
@@ -172,7 +172,13 @@ namespace HT_SECIM
         {
             SafeInvoke(delegate
             {
+                bool ilkVeri = !VeriVar;
                 DataService.Uygula(veri);
+                if (ilkVeri && selectedCard != null)
+                {
+                    ShowPage(selectedCard.Scene);
+                    UpdateHead();
+                }
 
                 SayfalariVeridenTazele();
 
@@ -307,8 +313,8 @@ namespace HT_SECIM
 
             lbl_veri_uyari.Text      = UYARI_YENI_VERI;
             lbl_veri_uyari.Dock      = DockStyle.Top;
-            lbl_veri_uyari.Height    = 34;
-            lbl_veri_uyari.Font      = Tema.Yazi(11F, FontStyle.Bold);
+            lbl_veri_uyari.Height    = 44;
+            lbl_veri_uyari.Font      = Tema.Yazi(10F, FontStyle.Bold);
             lbl_veri_uyari.BackColor = Tema.Hazir;
             lbl_veri_uyari.ForeColor = Color.Black;
             lbl_veri_uyari.TextAlign = ContentAlignment.MiddleCenter;
@@ -359,7 +365,7 @@ namespace HT_SECIM
             lbl_besleme_uyari = new Label();
 
             lbl_besleme_uyari.Dock      = DockStyle.Top;
-            lbl_besleme_uyari.Height    = 30;
+            lbl_besleme_uyari.Height    = 40;
             lbl_besleme_uyari.Font      = Tema.Yazi(10F, FontStyle.Bold);
             lbl_besleme_uyari.BackColor = Color.FromArgb(214, 96, 20);
             lbl_besleme_uyari.ForeColor = Color.White;
@@ -459,8 +465,8 @@ namespace HT_SECIM
 
             if (!ApiAyarlari.ApiKullan)
             {
-                lbl_veri.Text = "YEREL VERİ";
-                lbl_veri.BackColor = Tema.Bos;
+                lbl_veri.Text = !ApiAyarlari.YerelSecildi ? "VERİ AYARI HATALI" : VeriVar ? "YEREL VERİ" : "YEREL VERİ YOK";
+                lbl_veri.BackColor = VeriVar ? Tema.Bos : Tema.Al;
                 return;
             }
 
@@ -469,7 +475,7 @@ namespace HT_SECIM
             switch (VeriKaynagi.Durum)
             {
                 case KaynakDurumu.Kopuk:
-                    lbl_veri.Text = "API YOK  ·  DENENİYOR";
+                    lbl_veri.Text = VeriVar ? "API YOK · SON VERİ" : "API YOK · DENENİYOR";
                     lbl_veri.BackColor = Tema.Al;
                     headTip.SetToolTip(lbl_veri, ApiAyarlari.YenidenDene + " sn'de bir yeniden bağlanılıyor. Tıklayınca hemen denenir.");
                     break;
@@ -483,12 +489,12 @@ namespace HT_SECIM
                         return;
                     }
 
-                    lbl_veri.Text = "VERİ GÜNCEL";
+                    lbl_veri.Text = "API  ·  " + VeriKaynagi.SonGuncelleme.ToString("HH:mm:ss");
                     lbl_veri.BackColor = Tema.Ver;
                     break;
 
                 default:
-                    lbl_veri.Text = "VERİ BEKLENİYOR";
+                    lbl_veri.Text = VeriVar ? "ÖNBELLEK · API BEKLENİYOR" : "VERİ BEKLENİYOR";
                     lbl_veri.BackColor = Tema.Bos;
                     break;
             }
@@ -507,7 +513,7 @@ namespace HT_SECIM
                 return;
             }
 
-            if (selectedCard == null) return;
+            if (selectedCard == null || !VeriVar) return;
 
             IScenePage sayfa = GetPage(selectedCard.Scene) as IScenePage;
             if (sayfa == null) return;
@@ -543,11 +549,7 @@ namespace HT_SECIM
 
             lbl_onair.BackColor      = Tema.Bos;
             lbl_onair.ForeColor      = Color.White;
-            lbl_head_onair.BackColor = Color.Black;
-            lbl_head_no.BackColor    = Tema.Vurgu;
             lbl_head_no.ForeColor    = Color.White;
-            lbl_head_scene.BackColor = Color.Black;
-            lbl_head_scene.ForeColor = Tema.Vurgu;
 
             Tema.Dugme(btn_connect, Tema.Yuzey, Tema.Metin);
             Tema.Dugme(btn_head_hazirla, BTN_YELLOW, Color.Black);
@@ -575,7 +577,7 @@ namespace HT_SECIM
             txt_ara.TextChanged += delegate { KartlariSuz(); };
         }
 
-        private const string ARAMA_IPUCU = "Sahne ara  (ad veya numara)";
+        private const string ARAMA_IPUCU = "Sahne ara   ·   Ctrl+F";
 
         private void IpucunuKaldir()
         {
@@ -609,7 +611,8 @@ namespace HT_SECIM
         /// </summary>
         private void KartlariSuz()
         {
-            string arama = AramaMetni.ToUpperInvariant();
+            string arama = AramaAnahtari(AramaMetni);
+            int adet = 0;
 
             pnl_left.SuspendLayout();
 
@@ -617,6 +620,7 @@ namespace HT_SECIM
             {
                 bool uyuyor = arama.Length == 0 || Uyuyor(kart.Scene, arama);
                 kart.Visible = uyuyor;
+                if (uyuyor) adet++;
             }
 
             foreach (KeyValuePair<string, Label> grup in grupBasliklari)
@@ -635,16 +639,24 @@ namespace HT_SECIM
                 grup.Value.Visible = doluMu;
             }
 
+            eslesmeYok.Visible = adet == 0;
+            sahneSayisi.Text = adet + " / " + cards.Count;
             pnl_left.ResumeLayout();
+        }
+
+        private static string AramaAnahtari(string metin)
+        {
+            return (metin ?? "").ToUpperInvariant().Replace('İ', 'I').Replace('ı', 'I')
+                .Replace('Ş', 'S').Replace('Ğ', 'G').Replace('Ö', 'O').Replace('Ü', 'U').Replace('Ç', 'C');
         }
 
         private static bool Uyuyor(SceneInfo sahne, string aramaBuyuk)
         {
             if (sahne == null) return false;
 
-            if (sahne.No.ToString() == aramaBuyuk) return true;
-            if (sahne.Name.ToUpperInvariant().IndexOf(aramaBuyuk, StringComparison.Ordinal) >= 0) return true;
-            if (sahne.SceneName.ToUpperInvariant().IndexOf(aramaBuyuk, StringComparison.Ordinal) >= 0) return true;
+            if (sahne.No.ToString() == aramaBuyuk || sahne.No.ToString("00") == aramaBuyuk) return true;
+            if (AramaAnahtari(sahne.Name).IndexOf(aramaBuyuk, StringComparison.Ordinal) >= 0) return true;
+            if (AramaAnahtari(sahne.SceneName).IndexOf(aramaBuyuk, StringComparison.Ordinal) >= 0) return true;
 
             return false;
         }
@@ -679,6 +691,7 @@ namespace HT_SECIM
             if (e.Control && e.KeyCode == Keys.F)
             {
                 txt_ara.Focus();
+                txt_ara.SelectAll();
                 e.SuppressKeyPress = true;
                 return;
             }
@@ -687,8 +700,8 @@ namespace HT_SECIM
             {
                 if (AramaMetni.Length == 0) return;
 
-                txt_ara.Text = "";
-                KartlariSuz();
+                txt_ara.Clear();
+                if (!txt_ara.Focused) IpucunuKoy();
                 e.SuppressKeyPress = true;
                 return;
             }
@@ -774,12 +787,12 @@ namespace HT_SECIM
 
             baslik.Text      = ad;
             baslik.AutoSize  = false;
-            baslik.Font      = Tema.Yazi(11F, FontStyle.Bold);
+            baslik.Font      = Tema.Yazi(9.5F, FontStyle.Bold);
             baslik.ForeColor = Tema.KartPaneliMetin;
             baslik.BackColor = Color.Transparent;
             baslik.TextAlign = ContentAlignment.MiddleLeft;
             baslik.Padding   = new Padding(10, 0, 0, 0);
-            baslik.Margin    = new Padding(3, 12, 3, 4);
+            baslik.Margin    = new Padding(0, 4, 0, 0);
             baslik.Size      = new Size(pnl_left.ClientSize.Width - 24, 26);
             baslik.Tag       = Tema.DISI;
 
@@ -804,7 +817,7 @@ namespace HT_SECIM
         /// <summary> HAZIRLA -> sahneyi engine'e yukle + verisini yaz (komutlar sonraki adimlarda) </summary>
         private bool PrepareCard(SceneCard card)
         {
-            if (card == null) return false;
+            if (card == null || !VeriVar) return false;
             if (card.State == SceneState.Yayinda) return true;
 
             CLog.Log("HAZIRLA", card.Scene.Name, card.Scene.FullPath);
@@ -860,6 +873,7 @@ namespace HT_SECIM
             VeriGonder(card.Scene);
 
             card.State = SceneState.Hazir;
+            UpdateHead();
             gonderilemeyen.Remove(card.Scene.No);
             UyariyiTazele();
 
@@ -891,6 +905,7 @@ namespace HT_SECIM
         /// <summary> Karttaki VER -> sahne yayina alinir (komutlar sonraki adimlarda) </summary>
         private void Card_OnVerClicked(SceneCard card)
         {
+            if (!VeriVar) return;
             bool gitti;
 
             // Karttaki VER'e, kart SECILMEDEN basilabilir. Sayfa kutulari ilk
@@ -996,8 +1011,8 @@ namespace HT_SECIM
             UyariyiTazele();
 
             // AL sahneyi motordan dusuruyor; kart artik hazir degil, bostan basliyor.
-            SetOnAir(null);
             card.State = SceneState.Bos;
+            SetOnAir(null);
         }
 
         /// <summary>
@@ -1023,7 +1038,7 @@ namespace HT_SECIM
             if (onAirCard != null && onAirCard != yuklenen)
             {
                 onAirCard = null;
-                lbl_onair.BackColor = Tema.Bos;
+                YayinBilgisi();
             }
         }
 
@@ -1116,13 +1131,14 @@ namespace HT_SECIM
                 IScenePage sp = page as IScenePage;
                 if (sp != null) sp.Scene = scene;
 
-                page.Dock = DockStyle.Fill;
+                page.Dock = DockStyle.None;
+                page.Location = new Point(8, 8);
 
                 // Sayfalarin Designer'inda acik renkler var; tema burada uygulaniyor,
                 // boylece yeni bir sayfa eklendiginde renk icin hicbir sey yapmak gerekmiyor.
                 Tema.Uygula(page);
 
-                pnl_page.Controls.Add(page);
+                editor.Controls.Add(page);
             }
 
             pages[scene.No] = page;   // null da saklanir, her seferinde yeniden denenmesin
@@ -1205,18 +1221,22 @@ namespace HT_SECIM
 
         private void ShowPage(SceneInfo scene)
         {
-            pnl_page.SuspendLayout();
+            editor.SuspendLayout();
+            editor.AutoScrollPosition = Point.Empty;
 
-            UserControl page = GetPage(scene);
+            UserControl page = VeriVar ? GetPage(scene) : null;
 
-            foreach (Control c in pnl_page.Controls)
+            foreach (Control c in editor.Controls)
                 c.Visible = (c == page);
 
             if (page == null)
             {
                 EnsurePlaceholder();
 
-                lbl_page_bos.Text = (scene == null)
+                lbl_page_bos.Text = !VeriVar
+                    ? (ApiAyarlari.ApiKullan ? "İlk API verisi bekleniyor" : ApiAyarlari.YerelSecildi ? "Yerel veri yüklenemedi" : "Veri kaynağı ayarını kontrol edin") +
+                        Environment.NewLine + "Veri gelince yayın düğmeleri açılacak."
+                    : (scene == null)
                     ? ""
                     : scene.No + "  -  " + scene.Name + Environment.NewLine + Environment.NewLine +
                       "Bu sahne icin kontrol paneli henuz hazirlanmadi." + Environment.NewLine +
@@ -1237,7 +1257,8 @@ namespace HT_SECIM
 
             UyariyiTazele();
 
-            pnl_page.ResumeLayout();
+            SayfayiSigdir();
+            editor.ResumeLayout(true);
         }
 
         private void EnsurePlaceholder()
@@ -1251,7 +1272,7 @@ namespace HT_SECIM
             lbl_page_bos.ForeColor = Tema.SolukMetin;
             lbl_page_bos.BackColor = Color.Transparent;
 
-            pnl_page.Controls.Add(lbl_page_bos);
+            editor.Controls.Add(lbl_page_bos);
         }
 
         #endregion
@@ -1261,6 +1282,7 @@ namespace HT_SECIM
         /// <summary> Ust seridi secili sahneye gore gunceller. </summary>
         private void UpdateHead()
         {
+            YayinBilgisi();
             if (selectedCard == null || selectedCard.Scene == null)
             {
                 lbl_head_no.Text = "-";
@@ -1275,16 +1297,20 @@ namespace HT_SECIM
 
             SceneInfo s = selectedCard.Scene;
 
-            lbl_head_no.Text    = s.No.ToString();
-            lbl_head_scene.Text = " " + s.SceneName;
+            lbl_head_no.Text    = s.No.ToString("00");
+            lbl_head_scene.Text = s.Name;
             headTip.SetToolTip(lbl_head_scene, s.FullPath);
 
             bool onAir = (selectedCard.State == SceneState.Yayinda);
 
-            lbl_head_onair.ForeColor = onAir ? Tema.Yayinda : Tema.Bos;
+            bool hazir = selectedCard.State == SceneState.Hazir;
+            lbl_head_onair.Text = onAir ? "YAYINDA" : hazir ? "HAZIR" : "SEÇİLİ SAHNE";
+            lbl_head_onair.BackColor = onAir ? Tema.Yayinda : hazir ? Tema.Hazir : Tema.Vurgu;
+            lbl_head_onair.ForeColor = hazir ? Tema.Metin : Color.White;
+            btn_head_ver.Text = onAir ? "F2   GÜNCELLE" : "F2   VER";
 
-            SetHeadButton(btn_head_hazirla, !onAir, BTN_YELLOW, Color.Black);  // yayindayken yeniden yukleme yok
-            SetHeadButton(btn_head_ver, true, BTN_GREEN, Color.White);
+            SetHeadButton(btn_head_hazirla, VeriVar && !onAir, BTN_YELLOW, Color.Black);  // yayindayken yeniden yukleme yok
+            SetHeadButton(btn_head_ver, VeriVar, BTN_GREEN, Color.White);
             SetHeadButton(btn_head_al, onAir, BTN_RED, Color.White);           // sadece yayindakini dusurebilir
         }
 
@@ -1302,7 +1328,6 @@ namespace HT_SECIM
         {
             if (selectedCard == null) return;
             PrepareCard(selectedCard);
-            UpdateHead();
         }
 
         private void btn_head_ver_Click(object sender, EventArgs e)
@@ -1315,7 +1340,6 @@ namespace HT_SECIM
         {
             if (selectedCard == null) return;
             Card_OnAlClicked(selectedCard);
-            UpdateHead();
         }
 
         #endregion
@@ -1449,7 +1473,7 @@ namespace HT_SECIM
                     if (c.State != SceneState.Bos) c.State = SceneState.Bos;
 
                 onAirCard = null;
-                lbl_onair.BackColor = Tema.Bos;
+                YayinBilgisi();
 
                 vizUyarisi = UYARI_VIZ_BOS;
             }
@@ -1594,10 +1618,10 @@ namespace HT_SECIM
         {
             bool connected = engine.isConnected;
 
-            btn_connect.Text = connected ? "DISCONNECT" : "CONNECT";
+            btn_connect.Text = connected ? "BAĞLANTIYI KES" : "BAĞLAN";
 
             // Bagli degilken hicbir komut gitmiyor; gri yerine kirmizi, gozden kacmasin.
-            lbl_status.Text = connected ? "BAĞLI" : "BAĞLI DEĞİL";
+            lbl_status.Text = connected ? "VIZ BAĞLI" : "VIZ BAĞLI DEĞİL";
             lbl_status.BackColor = connected ? Tema.Ver : Tema.Al;
             lbl_status.ForeColor = Color.White;
 

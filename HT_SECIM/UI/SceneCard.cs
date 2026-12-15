@@ -24,19 +24,16 @@ namespace HT_SECIM.UI
 
     public partial class SceneCard : UserControl
     {
-        // Kartin sol kenarindaki serit ve ON etiketi ayni durumu gosterir:
-        // serit uzaktan, ON etiketi yakindan okunur.
+        // Durum hem renk hem metinle gösterilir.
         private static readonly Color BOS_COLOR     = Tema.Bos;
         private static readonly Color HAZIR_COLOR   = Tema.Hazir;
         private static readonly Color YAYINDA_COLOR = Tema.Yayinda;
 
-        // Kart, acik renkli panelin uzerinde koyu bir doseme olarak duruyor;
-        // bu yuzden kendi renkleri temanin yuzey renklerinden bagimsiz.
-        private static readonly Color KART_ZEMIN  = Color.FromArgb(44, 44, 52);
-        private static readonly Color KART_SERIT  = Color.FromArgb(34, 34, 40);
-        private static readonly Color KART_RESIM  = Color.FromArgb(70, 70, 78);
+        private static readonly Color KART_ZEMIN  = Color.FromArgb(54, 74, 99);
+        private static readonly Color KART_SERIT  = Color.FromArgb(37, 57, 82);
+        private static readonly Color KART_RESIM  = Tema.UstSerit;
 
-        private static readonly Color SELECTED_COLOR = Tema.Vurgu;
+        private static readonly Color SELECTED_COLOR = Color.FromArgb(0, 119, 173);
         private static readonly Color NORMAL_COLOR   = KART_ZEMIN;
 
         /// <summary> Karta tiklandi -> sag panel bu sahneye gecsin </summary>
@@ -73,6 +70,18 @@ namespace HT_SECIM.UI
             btn_al.Click += Al_Click;
 
             pic_thumb.BackColor = KART_RESIM;
+            pic_thumb.SizeMode = PictureBoxSizeMode.Zoom;
+            Margin = new Padding(4);
+            Cursor = Cursors.Hand;
+            lbl_on.Font = Tema.Yazi(8.25F, FontStyle.Bold);
+            lbl_name.Font = Tema.Yazi(9F, FontStyle.Bold);
+            lbl_name.AutoEllipsis = true;
+            lbl_name.TextAlign = ContentAlignment.MiddleCenter;
+            lbl_no.Font = Tema.Yazi(10F, FontStyle.Bold);
+            lbl_no.BackColor = Tema.UstSerit;
+            lbl_no.ForeColor = Color.White;
+            Tema.Dugme(btn_ver, Tema.Ver, Color.White);
+            btn_ver.Font = btn_al.Font = Tema.Yazi(10F, FontStyle.Bold);
 
             // Durum seridi ve ON etiketi ayni yerden boyaniyor; baslangic rengi
             // Designer'da degil burada veriliyor ki tek kaynak olsun.
@@ -92,6 +101,31 @@ namespace HT_SECIM.UI
                 if (value) BuildContextMenu();
                 else ClearContextMenu();
             }
+        }
+
+        public void KartBoyutu(int genislik)
+        {
+            const int sol = 68;
+            int h = Math.Max(98, (genislik - sol - 6) * 9 / 16);
+            SuspendLayout();
+            Size = new Size(genislik, h + 39);
+            lbl_name.Dock = DockStyle.None;
+            lbl_name.SetBounds(36, h + 4, genislik - 36, 35);
+            lbl_on.SetBounds(4, 4, sol - 4, 26);
+            int dugme = (h - 30) / 2;
+            btn_ver.SetBounds(4, 32, sol - 4, dugme);
+            btn_al.SetBounds(4, 34 + dugme, sol - 4, h - dugme - 30);
+            pic_thumb.SetBounds(sol + 2, 4, genislik - sol - 6, h);
+            lbl_no.SetBounds(4, h + 4, 32, 35);
+            pnl_durum.SetBounds(0, 0, 4, Height);
+            ResumeLayout();
+        }
+
+        public void VeriyiKontrolEt(bool veriVar)
+        {
+            if (btn_ver.Enabled == veriVar) return;
+            btn_ver.Enabled = veriVar;
+            Tema.Dugme(btn_ver, veriVar ? Tema.Ver : Tema.Pasif, Color.White);
         }
 
         private void ClearContextMenu()
@@ -156,6 +190,10 @@ namespace HT_SECIM.UI
                         break;
                 }
 
+                lbl_on.Text = state == SceneState.Yayinda ? "YAYINDA" :
+                    state == SceneState.Hazir ? "HAZIR" : "BOŞ";
+                btn_al.Enabled = state == SceneState.Yayinda;
+                Tema.Dugme(btn_al, btn_al.Enabled ? Tema.Al : Tema.Pasif, Color.White);
                 pnl_durum.BackColor = lbl_on.BackColor;
             }
         }
@@ -193,7 +231,7 @@ namespace HT_SECIM.UI
                 return;
             }
 
-            lbl_no.Text = scene.No.ToString();
+            lbl_no.Text = scene.No.ToString("00");
             lbl_name.Text = " " + scene.Name;
 
             string tip = scene.Name + Environment.NewLine + scene.FullPath;
