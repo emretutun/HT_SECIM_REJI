@@ -153,7 +153,9 @@ VER'e basınız"* şeridi çıkar; VER'e basınca ya da şeride tıklayınca kal
 ### Besleme uyarısı
 
 API her sürüm cevabında besleme servisinin durumunu da gönderir: karantinadaki
-iller, uzun süredir güncellenemeyen seçimler, sessiz kalan besleme. Sorun varsa
+iller, API'nin beklettiği iller (sandığı sıfıra inen ya da çok düşen),
+uzun süredir güncellenemeyen seçimler, sessiz kalan ya da API açıldıktan sonra
+hiç ses vermeyen besleme. Sorun varsa
 sayfanın üstünde turuncu **BESLEME UYARISI** şeridi görünür ve `error` loguna
 yazılır; sorun geçince şerit kendiliğinden kalkar. Rakamlar dakikalarca
 değişmediğinde "sayım sakin" ile "besleme takıldı" ancak böyle ayırt edilir.
@@ -306,6 +308,23 @@ eksik görsel, bulunamayan kanal ve kapalı stage satırları oraya isim isim ya
 - Viz Engine (TCP 6100 erişilebilir)
 - Newtonsoft.Json 13 (`packages/` içinde)
 - API modunda: HT SEÇİM API
+
+## Provada denenecekler
+
+Aşağıdakiler kodda var ama gerçek Viz Engine üzerinde henüz denenmedi:
+
+- [ ] Viz bağlı değilken HAZIRLA / VER / AL: kart durumu değişmiyor, kırmızı
+      **YAYINA GİTMEDİ** şeridi çıkıyor
+- [ ] Sahne yayındayken Viz Engine kapatılıp açılıyor: **VIZ YENİDEN BAŞLADI**
+      şeridi çıkıyor ve kartlar boşalıyor (çıkmazsa `debug` logundaki
+      `SAHNE SORGUSU` satırındaki cevaba bakın)
+- [ ] Ağ kablosu çekilip takılıyor: **VIZ BAĞLANTISI YENİDEN KURULDU** şeridi
+- [ ] Hiç açılmamış bir kartın VER'ine basılıyor: kart seçiliyor, sayfası
+      dolu olarak yayına giriyor
+- [ ] Sahne 13 / 14: vekil sayıları değişince VER koltukları güncelliyor
+- [ ] Turuncu **VERİ EKSİK YAZILDI** şeridi hangi sahnelerde çıkıyor; adı geçen
+      kanallar Artist'te açılıp sahne kaydedilmeli
+- [ ] 24–48 saat açık kalıyor, veri geldikçe kutular tazeleniyor
 
 ## Klasörler
 
