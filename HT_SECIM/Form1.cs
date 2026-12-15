@@ -545,7 +545,7 @@ namespace HT_SECIM
             pnl_head.BackColor = Tema.Yuzey;
 
             txt_ara.BackColor = Tema.Girdi;
-            txt_ara.ForeColor = Tema.Metin;
+            txt_ara.ForeColor = Color.White;
 
             lbl_onair.BackColor      = Tema.Bos;
             lbl_onair.ForeColor      = Color.White;
@@ -570,21 +570,21 @@ namespace HT_SECIM
         private void AramayiKur()
         {
             txt_ara.Text = ARAMA_IPUCU;
-            txt_ara.ForeColor = Tema.SolukMetin;
+            txt_ara.ForeColor = Tema.KartPaneliMetin;
 
             txt_ara.GotFocus  += delegate { IpucunuKaldir(); };
             txt_ara.LostFocus += delegate { IpucunuKoy(); };
             txt_ara.TextChanged += delegate { KartlariSuz(); };
         }
 
-        private const string ARAMA_IPUCU = "Sahne ara   ·   Ctrl+F";
+        private const string ARAMA_IPUCU = "Tüm sahnelerde ara";
 
         private void IpucunuKaldir()
         {
             if (txt_ara.Text != ARAMA_IPUCU) return;
 
             txt_ara.Text = "";
-            txt_ara.ForeColor = Tema.Metin;
+            txt_ara.ForeColor = Color.White;
         }
 
         private void IpucunuKoy()
@@ -592,7 +592,7 @@ namespace HT_SECIM
             if (txt_ara.Text.Length > 0) return;
 
             txt_ara.Text = ARAMA_IPUCU;
-            txt_ara.ForeColor = Tema.SolukMetin;
+            txt_ara.ForeColor = Tema.KartPaneliMetin;
         }
 
         /// <summary> Arama kutusundaki gercek metin (ipucu yaziysa bos). </summary>
@@ -605,43 +605,25 @@ namespace HT_SECIM
             }
         }
 
-        /// <summary>
-        /// Arama kutusuna gore kartlari gizler. Bir grubun altinda gorunen
-        /// kart kalmadiysa grup basligi da gizlenir.
-        /// </summary>
+        // Arama bütün grupları kapsar. Sekme seçmek sahne veya yayın durumunu değiştirmez.
         private void KartlariSuz()
         {
             string arama = AramaAnahtari(AramaMetni);
             int adet = 0;
-
             pnl_left.SuspendLayout();
-
+            pnl_left.AutoScrollPosition = Point.Empty;
             foreach (SceneCard kart in cards)
             {
-                bool uyuyor = arama.Length == 0 || Uyuyor(kart.Scene, arama);
+                bool uyuyor = arama.Length > 0 ? Uyuyor(kart.Scene, arama)
+                    : seciliGrup == null || GrupAdi(kart.Scene) == seciliGrup;
                 kart.Visible = uyuyor;
                 if (uyuyor) adet++;
             }
 
-            foreach (KeyValuePair<string, Label> grup in grupBasliklari)
-            {
-                bool doluMu = false;
-
-                foreach (SceneCard kart in cards)
-                {
-                    if (kart.Scene.Grup != grup.Key) continue;
-                    if (!kart.Visible) continue;
-
-                    doluMu = true;
-                    break;
-                }
-
-                grup.Value.Visible = doluMu;
-            }
-
             eslesmeYok.Visible = adet == 0;
-            sahneSayisi.Text = adet + " / " + cards.Count;
-            pnl_left.ResumeLayout();
+            sahneSayisi.Text = adet + (arama.Length > 0 ? " sonuç" : " sahne");
+            SekmeleriBoya(arama.Length > 0);
+            pnl_left.ResumeLayout(true);
         }
 
         private static string AramaAnahtari(string metin)
@@ -656,6 +638,7 @@ namespace HT_SECIM
 
             if (sahne.No.ToString() == aramaBuyuk || sahne.No.ToString("00") == aramaBuyuk) return true;
             if (AramaAnahtari(sahne.Name).IndexOf(aramaBuyuk, StringComparison.Ordinal) >= 0) return true;
+            if (AramaAnahtari(SceneCard.KartAdi(sahne)).Contains(aramaBuyuk)) return true;
             if (AramaAnahtari(sahne.SceneName).IndexOf(aramaBuyuk, StringComparison.Ordinal) >= 0) return true;
 
             return false;
@@ -733,27 +716,14 @@ namespace HT_SECIM
 
         #region Sahne kartlari
 
-        /// <summary> Grup adi -> listedeki basligi. Aramada bosalan grup gizleniyor. </summary>
-        private readonly Dictionary<string, Label> grupBasliklari = new Dictionary<string, Label>();
 
         private void BuildSceneCards()
         {
             pnl_left.SuspendLayout();
             pnl_left.Controls.Clear();
             cards.Clear();
-            grupBasliklari.Clear();
-
-            string acikGrup = null;
-
             foreach (SceneInfo s in SceneRepository.Scenes)
             {
-                // scenes dosyasindaki GRUP satiri degistiginde yeni baslik.
-                if (!string.IsNullOrEmpty(s.Grup) && s.Grup != acikGrup)
-                {
-                    acikGrup = s.Grup;
-                    GrupBasligiEkle(acikGrup);
-                }
-
                 SceneCard card = new SceneCard();
                 card.Scene = s;
 
@@ -773,40 +743,14 @@ namespace HT_SECIM
 
             pnl_left.ResumeLayout();
             CLog.Log("SAHNE KARTLARI OLUSTURULDU",
-                cards.Count + " kart / " + grupBasliklari.Count + " grup");
+                cards.Count + " kart");
         }
 
-        /// <summary>
-        /// Kart akisina tam satir kaplayan bir baslik koyar.
-        /// FlowLayoutPanel satiri kendiliginden bolmez; basligin onunde ve
-        /// arkasinda satir sonu isaretleniyor ki tek basina bir satirda dursun.
-        /// </summary>
-        private void GrupBasligiEkle(string ad)
-        {
-            Label baslik = new Label();
-
-            baslik.Text      = ad;
-            baslik.AutoSize  = false;
-            baslik.Font      = Tema.Yazi(9.5F, FontStyle.Bold);
-            baslik.ForeColor = Tema.KartPaneliMetin;
-            baslik.BackColor = Color.Transparent;
-            baslik.TextAlign = ContentAlignment.MiddleLeft;
-            baslik.Padding   = new Padding(10, 0, 0, 0);
-            baslik.Margin    = new Padding(0, 4, 0, 0);
-            baslik.Size      = new Size(pnl_left.ClientSize.Width - 24, 26);
-            baslik.Tag       = Tema.DISI;
-
-            pnl_left.Controls.Add(baslik);
-            pnl_left.SetFlowBreak(baslik, true);
-
-            grupBasliklari[ad] = baslik;
-        }
-
-        /// <summary> Karta tiklandi -> sag panel bu sahneye gecer </summary>
         private void Card_OnCardClicked(SceneCard card)
         {
             foreach (SceneCard c in cards) c.IsSelected = (c == card);
             selectedCard = card;
+            if (AramaMetni.Length > 0) seciliGrup = GrupAdi(card.Scene);
 
             UpdateHead();
             ShowPage(card.Scene);

@@ -24,17 +24,9 @@ namespace HT_SECIM.UI
 
     public partial class SceneCard : UserControl
     {
-        // Durum hem renk hem metinle gösterilir.
-        private static readonly Color BOS_COLOR     = Tema.Bos;
-        private static readonly Color HAZIR_COLOR   = Tema.Hazir;
-        private static readonly Color YAYINDA_COLOR = Tema.Yayinda;
-
-        private static readonly Color KART_ZEMIN  = Color.FromArgb(54, 74, 99);
-        private static readonly Color KART_SERIT  = Color.FromArgb(37, 57, 82);
-        private static readonly Color KART_RESIM  = Tema.UstSerit;
-
-        private static readonly Color SELECTED_COLOR = Color.FromArgb(0, 119, 173);
-        private static readonly Color NORMAL_COLOR   = KART_ZEMIN;
+        private static readonly Color KartZemin = Color.FromArgb(37, 57, 80);
+        private static readonly Color SeciliZemin = Color.FromArgb(26, 77, 112);
+        private static readonly Color SessizVer = Color.FromArgb(46, 78, 90);
 
         /// <summary> Karta tiklandi -> sag panel bu sahneye gecsin </summary>
         public event SceneCardEvent OnCardClicked;
@@ -52,6 +44,8 @@ namespace HT_SECIM.UI
         public event SceneCardEvent OnImageRemove;
 
         private SceneInfo scene;
+        private static readonly Font KucukBaslik = Tema.Yazi(9F, FontStyle.Bold);
+        private static readonly Font NormalBaslik = Tema.Yazi(10F, FontStyle.Bold);
         private SceneState state = SceneState.Bos;
         private bool isSelected = false;
 
@@ -69,24 +63,23 @@ namespace HT_SECIM.UI
             btn_ver.Click += Ver_Click;
             btn_al.Click += Al_Click;
 
-            pic_thumb.BackColor = KART_RESIM;
+            DoubleBuffered = true;
+            pic_thumb.BackColor = Tema.UstSerit;
             pic_thumb.SizeMode = PictureBoxSizeMode.Zoom;
-            Margin = new Padding(4);
+            Margin = new Padding(7);
             Cursor = Cursors.Hand;
-            lbl_on.Font = Tema.Yazi(8.25F, FontStyle.Bold);
-            lbl_name.Font = Tema.Yazi(9F, FontStyle.Bold);
+            lbl_on.Font = Tema.Yazi(9F, FontStyle.Bold);
+            lbl_name.Dock = DockStyle.None;
+            lbl_name.Font = NormalBaslik;
             lbl_name.AutoEllipsis = true;
-            lbl_name.TextAlign = ContentAlignment.MiddleCenter;
+            lbl_name.UseMnemonic = false;
+            lbl_name.TextAlign = ContentAlignment.MiddleLeft;
+            lbl_name.ForeColor = Color.White;
             lbl_no.Font = Tema.Yazi(10F, FontStyle.Bold);
-            lbl_no.BackColor = Tema.UstSerit;
-            lbl_no.ForeColor = Color.White;
-            Tema.Dugme(btn_ver, Tema.Ver, Color.White);
-            btn_ver.Font = btn_al.Font = Tema.Yazi(10F, FontStyle.Bold);
-
-            // Durum seridi ve ON etiketi ayni yerden boyaniyor; baslangic rengi
-            // Designer'da degil burada veriliyor ki tek kaynak olsun.
+            btn_ver.Font = btn_al.Font = Tema.Yazi(9F, FontStyle.Bold);
+            Tema.Dugme(btn_al, Tema.Al, Color.White);
+            pnl_durum.Click += Card_Click;
             State = SceneState.Bos;
-            IsSelected = false;
         }
 
         /// <summary>
@@ -105,27 +98,43 @@ namespace HT_SECIM.UI
 
         public void KartBoyutu(int genislik)
         {
-            const int sol = 68;
-            int h = Math.Max(98, (genislik - sol - 6) * 9 / 16);
             SuspendLayout();
-            Size = new Size(genislik, h + 39);
-            lbl_name.Dock = DockStyle.None;
-            lbl_name.SetBounds(36, h + 4, genislik - 36, 35);
-            lbl_on.SetBounds(4, 4, sol - 4, 26);
-            int dugme = (h - 30) / 2;
-            btn_ver.SetBounds(4, 32, sol - 4, dugme);
-            btn_al.SetBounds(4, 34 + dugme, sol - 4, h - dugme - 30);
-            pic_thumb.SetBounds(sol + 2, 4, genislik - sol - 6, h);
-            lbl_no.SetBounds(4, h + 4, 32, 35);
-            pnl_durum.SetBounds(0, 0, 4, Height);
+            int h = (genislik - 12) * 9 / 16;
+            Size = new Size(genislik, h + 62);
+            bool dar = genislik < 245;
+            int dugme = dar ? 46 : 56;
+            int sol = dar ? 34 : 44;
+            lbl_no.SetBounds(2, h + 14, sol - 2, 34);
+            lbl_name.Font = dar ? KucukBaslik : NormalBaslik;
+            lbl_name.SetBounds(sol, h + 7, genislik - dugme - sol - 10, 48);
+            btn_ver.SetBounds(genislik - dugme - 8, h + 14, dugme, 34);
+            pnl_durum.SetBounds(0, Height - 3, Width, 3);
+            OnizlemeyiSigdir();
             ResumeLayout();
+        }
+
+        private void OnizlemeyiSigdir()
+        {
+            // Durum satırı için resmi küçült. AL ve VER ayrı konumlarda kalır.
+            int ust = state == SceneState.Bos ? 6 : 38;
+            pic_thumb.SetBounds(6, ust, Width - 12, Height - 56 - ust);
+            lbl_on.SetBounds(6, 5, Width - (IsOnAir ? 72 : 12), 30);
+            btn_al.SetBounds(Width - 62, 5, 56, 30);
         }
 
         public void VeriyiKontrolEt(bool veriVar)
         {
             if (btn_ver.Enabled == veriVar) return;
             btn_ver.Enabled = veriVar;
-            Tema.Dugme(btn_ver, veriVar ? Tema.Ver : Tema.Pasif, Color.White);
+            VerDugmesiniBoya();
+        }
+
+        private void VerDugmesiniBoya()
+        {
+            bool belirgin = IsSelected || state == SceneState.Hazir;
+            Color renk = !btn_ver.Enabled ? Tema.Pasif : belirgin ? Tema.Ver : SessizVer;
+            Tema.Dugme(btn_ver, renk, belirgin ? Color.White : Color.FromArgb(183, 240, 223));
+            btn_ver.FlatAppearance.MouseOverBackColor = Tema.Ver;
         }
 
         private void ClearContextMenu()
@@ -172,29 +181,14 @@ namespace HT_SECIM.UI
             {
                 state = value;
 
-                switch (state)
-                {
-                    case SceneState.Yayinda:
-                        lbl_on.BackColor = YAYINDA_COLOR;
-                        lbl_on.ForeColor = Color.White;
-                        break;
-
-                    case SceneState.Hazir:
-                        lbl_on.BackColor = HAZIR_COLOR;
-                        lbl_on.ForeColor = Color.Black;
-                        break;
-
-                    default:
-                        lbl_on.BackColor = BOS_COLOR;
-                        lbl_on.ForeColor = Color.White;
-                        break;
-                }
-
-                lbl_on.Text = state == SceneState.Yayinda ? "YAYINDA" :
-                    state == SceneState.Hazir ? "HAZIR" : "BOŞ";
-                btn_al.Enabled = state == SceneState.Yayinda;
-                Tema.Dugme(btn_al, btn_al.Enabled ? Tema.Al : Tema.Pasif, Color.White);
-                pnl_durum.BackColor = lbl_on.BackColor;
+                lbl_on.Visible = state != SceneState.Bos;
+                lbl_on.Text = IsOnAir ? "YAYINDA" : "HAZIR";
+                lbl_on.BackColor = IsOnAir ? Tema.Yayinda : Tema.Hazir;
+                lbl_on.ForeColor = IsOnAir ? Color.White : Tema.Metin;
+                btn_al.Visible = btn_al.Enabled = IsOnAir;
+                toolTip.SetToolTip(btn_ver, IsOnAir ? "Yayındaki verileri güncelle" : "Sahneyi yayına ver");
+                OnizlemeyiSigdir();
+                KartiBoya();
             }
         }
 
@@ -210,13 +204,48 @@ namespace HT_SECIM.UI
             get { return isSelected; }
             set
             {
+                if (isSelected == value) return;
                 isSelected = value;
+                KartiBoya();
+            }
+        }
 
-                // Secili kart, kontrollerin arasindaki bosluklardan gorunen
-                // cerceve rengiyle belli oluyor.
-                this.BackColor          = isSelected ? SELECTED_COLOR : NORMAL_COLOR;
-                this.lbl_name.BackColor = isSelected ? SELECTED_COLOR : KART_SERIT;
-                this.lbl_name.ForeColor = Color.White;
+        private void KartiBoya()
+        {
+            BackColor = lbl_name.BackColor = isSelected ? SeciliZemin : KartZemin;
+            lbl_no.BackColor = BackColor;
+            lbl_no.ForeColor = isSelected ? Color.White : Tema.KartPaneliMetin;
+            pnl_durum.BackColor = isSelected ? Color.DeepSkyBlue : BackColor;
+            VerDugmesiniBoya();
+        }
+
+        // Kısa etiket yalnızca kartta kullanılır. Yeni veya düzenlenmiş adlar aynen görünür.
+        public static string KartAdi(SceneInfo sahne)
+        {
+            switch (sahne.Name)
+            {
+                case "BAR GRAFIK MILLETVEKILI": return "Bar grafik · Milletvekili";
+                case "BAR GRAFIK PARTILER": return "Bar grafik · Partiler";
+                case "CUMHUR ICI ISTATISTIK VEKIL": return "Cumhur · Vekil sayısı";
+                case "CUMHUR ICI ISTATISTIK ORAN": return "Cumhur · Oy oranı";
+                case "MILLET ICI ISTATISTIK VEKIL": return "Millet · Vekil sayısı";
+                case "MILLET ICI ISTATISTIK ORAN": return "Millet · Oy oranı";
+                case "CB HARITA ARTAN AZALAN": return "CB · Artan ve azalan";
+                case "CB HARITA SEHIRLER": return "CB · Şehirler";
+                case "CB HARITA TR GENELI": return "CB · Türkiye geneli";
+                case "MV HARITA ARTAN AZALAN": return "MV · Artan ve azalan";
+                case "MV HARITA PARTILER TR GENELI": return "MV · Türkiye geneli";
+                case "MV HARITA SEHIRLER": return "MV · Şehirler";
+                case "MV MECLIS TR GENELI": return "Meclis · Partiler";
+                case "MV MECLIS TR GENELI ITTIFAK": return "Meclis · İttifaklar";
+                case "CB YILLIK KARSILASTIRMA 2LI": return "CB · İki yıl kıyası";
+                case "IKILI KARSILASTIRMA": return "İkili karşılaştırma";
+                case "MV IKILI KIYASLAMA": return "MV · İkili kıyaslama";
+                case "MV PARTILER IKI SECIM KIYAS": return "MV · İki seçim kıyası";
+                case "MV PARTILER IKI SECIM BAR": return "MV · İki seçim grafiği";
+                case "YILLIK KARSILASTIRMA 2LI": return "İki yıl kıyası";
+                case "YILLIK KARSILASTIRMA 3LU": return "Üç yıl kıyası";
+                default: return sahne.Name;
             }
         }
 
@@ -232,7 +261,9 @@ namespace HT_SECIM.UI
             }
 
             lbl_no.Text = scene.No.ToString("00");
-            lbl_name.Text = " " + scene.Name;
+            lbl_name.Text = KartAdi(scene);
+            btn_ver.AccessibleName = scene.Name + " VER";
+            btn_al.AccessibleName = scene.Name + " AL";
 
             string tip = scene.Name + Environment.NewLine + scene.FullPath;
             toolTip.SetToolTip(lbl_name, tip);
@@ -266,7 +297,7 @@ namespace HT_SECIM.UI
                 {
                     // Ekran goruntuleri tam boy geliyor; bellekte kart boyutunda tutuyoruz.
                     // (21 adet 1920x1080 bitmap yuzlerce MB eder, yayin makinesinde gereksiz yuk.)
-                    pic_thumb.Image = Kucult(kaynak, pic_thumb.Width, pic_thumb.Height);
+                    pic_thumb.Image = Kucult(kaynak, 384, 216);
                 }
             }
             catch (Exception ex)

@@ -69,7 +69,9 @@
     <Compile Include="Core\VeriKaynagi.cs" />
     <Compile Include="Core\VizClient.cs" />
     <Compile Include="Core\VizEngine.cs" />
-    <Compile Include="OperatorPaneli.cs" />
+    <Compile Include="OperatorPaneli.cs">
+      <SubType>Form</SubType>
+    </Compile>
     <Compile Include="Form1.cs">
       <SubType>Form</SubType>
     </Compile>
