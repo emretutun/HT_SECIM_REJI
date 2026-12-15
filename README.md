@@ -186,6 +186,8 @@ VER'e basmak koltukları da günceller, 600 komutun tamamı yeniden gitmez.
 - Toplam vekil **azalırsa** (düzeltme, ajans bir ilin vekilini geri çekti) boşalan
   sondaki koltuklar **nötr griye** boyanır; önceki partinin renginde kalmaz. `error`
   loguna `KOLTUK BOSALDI` yazılır. AL → HAZIRLA sahneyi tasarım rengine döndürür.
+  Viz bağlantısı kopup geri gelse de geçerli: hangi koltukların boyandığı sahne
+  yeniden yüklenene kadar unutulmaz.
 
 ### Parti listeleri
 

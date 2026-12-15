@@ -17,6 +17,13 @@ namespace HT_SECIM.UI
     public interface IKomutTakibi
     {
         void Gitmedi(string komut);
+
+        /// <summary>
+        /// Sahne motorda DURUYOR ama neyin yazildigindan emin degiliz (baglanti
+        /// koptu geldi, toplu gonderim yarida kaldi). Sifirla'dan farki: sahne
+        /// tasarim haline donmedi, onceki yazilanlar hala ekranda olabilir.
+        /// </summary>
+        void HafizayiSil();
     }
 
     public interface IScenePage

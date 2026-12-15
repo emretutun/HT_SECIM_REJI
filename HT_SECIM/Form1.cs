@@ -1161,7 +1161,10 @@ namespace HT_SECIM
 
             if (baglantiSorunu || takip == null)
             {
-                if (sayfa != null) sayfa.Sifirla();
+                // Sahne motorda duruyor: takip eden sayfa yalnizca hafizasini
+                // siler (ekranda ne kaldigini bilmeye devam eder).
+                if (takip != null) takip.HafizayiSil();
+                else if (sayfa != null) sayfa.Sifirla();
                 return;
             }
 
@@ -1426,8 +1429,14 @@ namespace HT_SECIM
             {
                 if (c.State == SceneState.Bos) continue;
 
-                IScenePage sayfa = GetPage(c.Scene) as IScenePage;
-                if (sayfa != null) sayfa.Sifirla();
+                Control kontrol = GetPage(c.Scene);
+                IScenePage sayfa = kontrol as IScenePage;
+                IKomutTakibi takip = kontrol as IKomutTakibi;
+
+                // Sahne motorda duruyor olabilir (asagida soruluyor). Yeniden
+                // yuklenirse HAZIRLA zaten Sifirla cagirir.
+                if (takip != null) takip.HafizayiSil();
+                else if (sayfa != null) sayfa.Sifirla();
             }
 
             bool? yuklu = commander.SahneYukluMu();

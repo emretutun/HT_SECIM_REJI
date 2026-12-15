@@ -181,6 +181,25 @@ namespace HT_SECIM.UI
         {
             Array.Clear(koltukRengi, 0, koltukRengi.Length);
             sonAciktaKalan = -1;
+            boyaliSinir = 0;
+        }
+
+        /// <summary>
+        /// Bu sahne yuklendiginden beri boyanan EN YUKSEK koltuk numarasi.
+        /// Koltuk hafizasi silinse de (baglanti koptu geldi) korunur: sahne
+        /// motorda duruyorsa o koltuklar hala boyali. Vekil toplami o arada
+        /// azaldiysa hangi koltuklarin bosaltilacagi buradan bilinir.
+        /// </summary>
+        private int boyaliSinir;
+
+        /// <summary>
+        /// Sahne yerinde ama ne yazildigi belirsiz: her koltuk yeniden
+        /// gonderilsin, boyaliSinir KORUNSUN.
+        /// </summary>
+        public void HafizayiSil()
+        {
+            Array.Clear(koltukRengi, 0, koltukRengi.Length);
+            sonAciktaKalan = -1;
         }
 
         public List<string> VeriKomutlari()
@@ -287,9 +306,11 @@ namespace HT_SECIM.UI
             // sahneyi bastan yukler ve tasarim rengine dondurur.
             int bosaltilan = 0;
 
-            for (int k = koltuk; k <= KOLTUK_SAYISI; k++)
+            // Hafiza silinmis olabilir (koltukRengi null): boyaliSinir'a kadar
+            // olan koltuklar yine de boyali sayilir.
+            for (int k = koltuk; k <= KOLTUK_SAYISI && k <= boyaliSinir; k++)
             {
-                if (koltukRengi[k] == null || koltukRengi[k] == RENKSIZ_KOLTUK) continue;
+                if (koltukRengi[k] == RENKSIZ_KOLTUK) continue;
 
                 string komut = VizYazim.YolMaterialRengi(layer,
                     VizYazim.Yol(MECLIS_CONTAINER, k.ToString()), RENKSIZ_KOLTUK);
@@ -301,6 +322,8 @@ namespace HT_SECIM.UI
                 koltukRengi[k] = RENKSIZ_KOLTUK;
                 bosaltilan++;
             }
+
+            if (koltuk - 1 > boyaliSinir) boyaliSinir = koltuk - 1;
 
             if (bosaltilan > 0)
                 CLog.Error("KOLTUK BOSALDI",
