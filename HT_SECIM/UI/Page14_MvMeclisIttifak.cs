@@ -271,16 +271,31 @@ namespace HT_SECIM.UI
             if (boyanan > 0)
                 CLog.Log("KOLTUKLAR BOYANDI", boyanan + " koltuk / " + secim.Kod);
 
-            // Ittifaklarin toplam vekili azaldiysa sondaki koltuklar onceki
-            // rengiyle kalir: tasarim rengi bilinmedigi icin geri alinamiyor.
-            // Sahneyi AL - HAZIRLA ile bastan yuklemek temizler.
-            int eskidenBoyali = 0;
-            for (int k = koltuk; k <= KOLTUK_SAYISI; k++)
-                if (koltukRengi[k] != null) eskidenBoyali++;
+            // Dagitilan vekil azaldiysa (duzeltme, ajans bir ilin vekilini geri
+            // cekti) sondaki koltuklar onceki sahibinin renginde kalirdi ve
+            // mecliste olmayan vekiller gorunurdu. Tasarim rengi bilinmedigi
+            // icin geri alinamiyor; bos koltuk NOTR renge boyanir. AL - HAZIRLA
+            // sahneyi bastan yukler ve tasarim rengine dondurur.
+            int bosaltilan = 0;
 
-            if (eskidenBoyali > 0)
-                CLog.Error("KOLTUK ESKI RENKTE KALDI",
-                    eskidenBoyali + " koltuk / " + secim.Kod + " - sahneyi AL, HAZIRLA ile yenile");
+            for (int k = koltuk; k <= KOLTUK_SAYISI; k++)
+            {
+                if (koltukRengi[k] == null || koltukRengi[k] == RENKSIZ_KOLTUK) continue;
+
+                string komut = VizYazim.YolMaterialRengi(layer,
+                    VizYazim.Yol(MECLIS_CONTAINER, k.ToString()), RENKSIZ_KOLTUK);
+
+                if (komut == null) continue;
+
+                komutlar.Add(komut);
+                komutKoltuk[komut] = k;
+                koltukRengi[k] = RENKSIZ_KOLTUK;
+                bosaltilan++;
+            }
+
+            if (bosaltilan > 0)
+                CLog.Error("KOLTUK BOSALDI",
+                    bosaltilan + " koltuk / " + secim.Kod + " - vekil toplami azaldi, notr renge boyandi");
 
             if (koltuk <= KOLTUK_SAYISI && koltuk != sonAciktaKalan)
                 CLog.Error("KOLTUK ACIKTA KALDI",

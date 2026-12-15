@@ -183,9 +183,9 @@ VER'e basmak koltukları da günceller, 600 komutun tamamı yeniden gitmez.
 - Meclis rengi tanımsız bir parti (ya da rengi tanımsız ittifak) vekil alırsa
   koltukları **nötr griye** boyanır ve `error` loguna `MECLIS RENGI YOK` /
   `ITTIFAK RENGI YOK` yazılır; önceki sahibinin renginde kalmaz.
-- Dağıtılan toplam vekil **azalırsa** sondaki koltuklar önceki renginde kalır
-  (sahnenin boş koltuk rengi bilinmiyor). `error` loguna
-  `KOLTUK ESKI RENKTE KALDI` yazılır; AL → HAZIRLA sahneyi temizler.
+- Toplam vekil **azalırsa** (düzeltme, ajans bir ilin vekilini geri çekti) boşalan
+  sondaki koltuklar **nötr griye** boyanır; önceki partinin renginde kalmaz. `error`
+  loguna `KOLTUK BOSALDI` yazılır. AL → HAZIRLA sahneyi tasarım rengine döndürür.
 
 ### Parti listeleri
 
