@@ -41,6 +41,14 @@ Reji kaynak veritabanını hiç görmez; yalnızca API'yi tanır.
 Aynı anda tek sahne yayında olabilir: yeni bir sahne yüklenince diğer kartların
 durumu boşa döner.
 
+### Komut engine'e gitmezse
+
+Viz Engine bağlı değilken ya da komut gönderilemediğinde **kartın durumu
+değişmez**: HAZIRLA gitmediyse kart "hazır" olmaz, VER gitmediyse "yayında"
+olmaz, AL gitmediyse kart yayında kalır. Sayfanın üstünde kırmızı
+**YAYINA GİTMEDİ** şeridi çıkar ve uyarı sesi çalar; bir sonraki başarılı
+işlemde ya da şeride tıklayınca kalkar. Kart, ekranda gerçekte olanı gösterir.
+
 ## Klavye
 
 | Tuş | İş |
@@ -114,6 +122,19 @@ Bir partinin ittifakı seçimden seçime değişir (2018'de İYİ Millet'teydi, 
 ittifak yoktu). API her seçim için kendi üyeliğini (`ittifakUyeleri`) gönderir;
 ittifak toplamları, pasta ve meclis sahneleri o seçimin üyeliğiyle hesaplanır.
 Seçimde üyelik bilgisi yoksa partinin genel ittifakı kullanılır.
+
+### Meclis koltukları (sahne 13 ve 14)
+
+600 koltuk partilerin / ittifakların vekil sayısına göre boyanır. Uygulama her
+koltuğa en son hangi rengi yazdığını tutar ve **her VER'de yalnızca rengi
+değişen koltukları gönderir**: seçim gecesi vekil sayıları değiştikçe tekrar
+VER'e basmak koltukları da günceller, 600 komutun tamamı yeniden gitmez.
+
+- Sahne HAZIRLA ile baştan yüklenince ya da bir gönderim başarısız olunca bu
+  kayıt sıfırlanır; sonraki VER bütün koltukları baştan boyar.
+- Dağıtılan toplam vekil **azalırsa** sondaki koltuklar önceki renginde kalır
+  (sahnenin boş koltuk rengi bilinmiyor). `error` loguna
+  `KOLTUK ESKI RENKTE KALDI` yazılır; AL → HAZIRLA sahneyi temizler.
 
 ### Parti listeleri
 

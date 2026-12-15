@@ -37,8 +37,15 @@ namespace HT_SECIM.UI
         private bool kuruldu = false;
         private bool yukleniyor = false;
 
-        /// <summary> Koltuklarin en son hangi secimle boyandigi. </summary>
-        private string koltukSecimi = null;
+        /// <summary>
+        /// Her koltugun sahneye en son yazilan rengi (1..600; null = tasarim
+        /// hali). Secim gecesi vekil sayilari degisir: tekrar VER'de yalnizca
+        /// rengi degisen koltuklar gonderilir, digerleri atlanir.
+        /// </summary>
+        private readonly string[] koltukRengi = new string[KOLTUK_SAYISI + 1];
+
+        /// <summary> Ayni "acikta kaldi" satirini her VER'de yeniden yazmamak icin. </summary>
+        private int sonAciktaKalan = -1;
 
         public SceneInfo Scene { set; get; }
 
@@ -149,7 +156,8 @@ namespace HT_SECIM.UI
         /// <summary> Sahne bastan yuklendi: koltuklar da tasarim halinde geldi. </summary>
         public void Sifirla()
         {
-            koltukSecimi = null;
+            Array.Clear(koltukRengi, 0, koltukRengi.Length);
+            sonAciktaKalan = -1;
         }
 
         public List<string> VeriKomutlari()
@@ -204,25 +212,46 @@ namespace HT_SECIM.UI
             Secim secim = SeciliSecim;
             if (secim == null) return;
 
-            if (koltukSecimi == secim.Kod) return;
-            koltukSecimi = secim.Kod;
-
             int koltuk = 1;
+            int boyanan = 0;
 
             foreach (IttifakSonuc sonuc in KoltukSirasi(secim.Kod))
             {
                 for (int i = 0; i < sonuc.Vekil && koltuk <= KOLTUK_SAYISI; i++, koltuk++)
                 {
+                    // Sahnede zaten bu renkteyse yeniden gonderme.
+                    if (koltukRengi[koltuk] == sonuc.Kayit.Renk) continue;
+
                     string komut = VizYazim.YolMaterialRengi(layer,
                         VizYazim.Yol(MECLIS_CONTAINER, koltuk.ToString()), sonuc.Kayit.Renk);
 
-                    if (komut != null) komutlar.Add(komut);
+                    if (komut == null) continue;
+
+                    komutlar.Add(komut);
+                    koltukRengi[koltuk] = sonuc.Kayit.Renk;
+                    boyanan++;
                 }
             }
 
-            if (koltuk <= KOLTUK_SAYISI)
+            if (boyanan > 0)
+                CLog.Log("KOLTUKLAR BOYANDI", boyanan + " koltuk / " + secim.Kod);
+
+            // Ittifaklarin toplam vekili azaldiysa sondaki koltuklar onceki
+            // rengiyle kalir: tasarim rengi bilinmedigi icin geri alinamiyor.
+            // Sahneyi AL - HAZIRLA ile bastan yuklemek temizler.
+            int eskidenBoyali = 0;
+            for (int k = koltuk; k <= KOLTUK_SAYISI; k++)
+                if (koltukRengi[k] != null) eskidenBoyali++;
+
+            if (eskidenBoyali > 0)
+                CLog.Error("KOLTUK ESKI RENKTE KALDI",
+                    eskidenBoyali + " koltuk / " + secim.Kod + " - sahneyi AL, HAZIRLA ile yenile");
+
+            if (koltuk <= KOLTUK_SAYISI && koltuk != sonAciktaKalan)
                 CLog.Error("KOLTUK ACIKTA KALDI",
                     (KOLTUK_SAYISI - koltuk + 1) + " koltuk / " + secim.Kod);
+
+            sonAciktaKalan = koltuk;
         }
 
         #endregion

@@ -215,6 +215,15 @@ namespace HT_SECIM
         /// </summary>
         private readonly HashSet<int> yayinaGitmeyen = new HashSet<int>();
 
+        /// <summary> Son HAZIRLA / VER'i engine'e gitmeyen sahneler. </summary>
+        private readonly HashSet<int> gonderilemeyen = new HashSet<int>();
+
+        private const string UYARI_YENI_VERI =
+            "VERİ GÜNCELLENDİ  —  Yeni verileri yayına basmak için tekrar VER'e basınız.";
+
+        private const string UYARI_GITMEDI =
+            "YAYINA GİTMEDİ  —  Viz Engine bağlı değil ya da komut gönderilemedi. Bağlantıyı kontrol edip tekrar deneyin.";
+
         private Label lbl_veri_uyari;
 
         /// <summary> Sayfa alaninin ustunde, yeni veri VER'i bekliyorsa gorunen serit. </summary>
@@ -222,7 +231,7 @@ namespace HT_SECIM
         {
             lbl_veri_uyari = new Label();
 
-            lbl_veri_uyari.Text      = "VERİ GÜNCELLENDİ  —  Yeni verileri yayına basmak için tekrar VER'e basınız.";
+            lbl_veri_uyari.Text      = UYARI_YENI_VERI;
             lbl_veri_uyari.Dock      = DockStyle.Top;
             lbl_veri_uyari.Height    = 34;
             lbl_veri_uyari.Font      = Tema.Yazi(11F, FontStyle.Bold);
@@ -238,7 +247,14 @@ namespace HT_SECIM
             // Reji yeni degeri yayina vermek istemiyorsa uyariyi elle kapatabilsin.
             lbl_veri_uyari.Click += delegate
             {
-                if (selectedCard != null) yayinaGitmeyen.Remove(selectedCard.Scene.No);
+                if (selectedCard != null)
+                {
+                    // Once "gitmedi" seridi kapanir; altinda bekleyen yeni veri
+                    // uyarisi varsa o gorunur.
+                    if (!gonderilemeyen.Remove(selectedCard.Scene.No))
+                        yayinaGitmeyen.Remove(selectedCard.Scene.No);
+                }
+
                 UyariyiTazele();
             };
 
@@ -294,7 +310,14 @@ namespace HT_SECIM
         {
             if (lbl_veri_uyari == null) return;
 
-            bool goster = selectedCard != null && yayinaGitmeyen.Contains(selectedCard.Scene.No);
+            bool gitmedi = selectedCard != null && gonderilemeyen.Contains(selectedCard.Scene.No);
+            bool goster = gitmedi ||
+                          (selectedCard != null && yayinaGitmeyen.Contains(selectedCard.Scene.No));
+
+            // Ayni serit iki is goruyor; "gitmedi" kirmizi ve oncelikli.
+            lbl_veri_uyari.Text      = gitmedi ? UYARI_GITMEDI : UYARI_YENI_VERI;
+            lbl_veri_uyari.BackColor = gitmedi ? Tema.Al : Tema.Hazir;
+            lbl_veri_uyari.ForeColor = gitmedi ? Color.White : Color.Black;
 
             lbl_veri_uyari.Visible = goster;
 
@@ -667,18 +690,32 @@ namespace HT_SECIM
         }
 
         /// <summary> HAZIRLA -> sahneyi engine'e yukle + verisini yaz (komutlar sonraki adimlarda) </summary>
-        private void PrepareCard(SceneCard card)
+        private bool PrepareCard(SceneCard card)
         {
-            if (card == null || card.State == SceneState.Yayinda) return;
+            if (card == null) return false;
+            if (card.State == SceneState.Yayinda) return true;
 
             CLog.Log("HAZIRLA", card.Scene.Name, card.Scene.FullPath);
+
+            // Engine bagli degilse sahne yuklenemez. Kart "hazir" gorunurse
+            // operator sahnenin motorda oldugunu sanar; durum degismiyor.
+            if (!commander.BagliMi)
+            {
+                CLog.Error("HAZIRLA GONDERILMEDI (engine bagli degil)", card.Scene.FullPath);
+                Gonderilemedi(card);
+                return false;
+            }
 
             // MAIN_LAYER'a tek sahne yuklenebiliyor: yeni sahne oncekini motordan dusuruyor.
             // Diger kartlar "hazir" gorunmeye devam ederse, olmayan container'lara komut
             // gonderilip "failed to process command" hatalari aliniyor.
             DigerKartlariBosalt(card);
 
-            commander.Hazirla(card.Scene);
+            if (!commander.Hazirla(card.Scene))
+            {
+                Gonderilemedi(card);
+                return false;
+            }
 
             // Sahne yuklendikten sonra stage agacini oku: animasyon kanallarinin id'leri
             // her yuklemede degisebiliyor, keyframe hedeflerini yazabilmek icin lazim.
@@ -692,18 +729,39 @@ namespace HT_SECIM
             VeriGonder(card.Scene);
 
             card.State = SceneState.Hazir;
+            gonderilemeyen.Remove(card.Scene.No);
+            UyariyiTazele();
+
+            return true;
+        }
+
+        /// <summary>
+        /// HAZIRLA ya da VER engine'e gitmedi: kartin durumu degismez, sayfanin
+        /// ustunde kirmizi serit cikar. Operator bastigi dugmenin yayina
+        /// yansimadigini log'a bakmadan gorsun.
+        /// </summary>
+        private void Gonderilemedi(SceneCard card)
+        {
+            gonderilemeyen.Add(card.Scene.No);
+
+            System.Media.SystemSounds.Hand.Play();
+
+            UyariyiTazele();
+            UpdateHead();
         }
 
         /// <summary> Karttaki VER -> sahne yayina alinir (komutlar sonraki adimlarda) </summary>
         private void Card_OnVerClicked(SceneCard card)
         {
+            bool gitti;
+
             if (card.State == SceneState.Bos)
             {
                 // Sahne motorda yok: yukle, stage'i oku, verileri yaz, sonra goster + IN oynat.
-                PrepareCard(card);
+                if (!PrepareCard(card)) return;
 
                 CLog.Log("VER", card.Scene.Name, card.Scene.FullPath);
-                commander.Ver(card.Scene);
+                gitti = commander.Ver(card.Scene);
             }
             else if (card.State == SceneState.Hazir)
             {
@@ -712,7 +770,7 @@ namespace HT_SECIM
                 VeriGonder(card.Scene);
 
                 CLog.Log("VER", card.Scene.Name, card.Scene.FullPath);
-                commander.Ver(card.Scene);
+                gitti = commander.Ver(card.Scene);
             }
             else
             {
@@ -722,8 +780,28 @@ namespace HT_SECIM
                 // Veri + tetikleme TEK pakette gidiyor; ayri ayri gonderilince
                 // yeni degerler animasyondan once bir an ekranda goruluyor.
                 CLog.Log("VER (guncelleme)", card.Scene.Name, card.Scene.FullPath);
-                commander.Guncelle(card.Scene, VeriKomutlari(card.Scene));
+                gitti = commander.Guncelle(card.Scene, VeriKomutlari(card.Scene));
+
+                if (!gitti)
+                {
+                    // Paket gitmedi: sayfanin "sahneye yazdim" kaydi (meclis
+                    // koltuk renkleri) gecersiz, sonraki VER bastan yazsin.
+                    IScenePage sayfa = GetPage(card.Scene) as IScenePage;
+                    if (sayfa != null) sayfa.Sifirla();
+                }
             }
+
+            // VER engine'e gitmedi (baglanti yok / kopuk): kart yayinda
+            // GORUNMEMELI ve "yeni veri VER bekliyor" uyarisi kalkmamali.
+            // Zaten yayindaki kart yayinda kalir, ekranda eski degerleriyle.
+            if (!gitti)
+            {
+                CLog.Error("VER GONDERILMEDI", card.Scene.No + " - " + card.Scene.Name);
+                Gonderilemedi(card);
+                return;
+            }
+
+            gonderilemeyen.Remove(card.Scene.No);
 
             // Kutulardaki yeni degerler artik yayinda.
             yayinaGitmeyen.Remove(card.Scene.No);
@@ -739,7 +817,17 @@ namespace HT_SECIM
             if (card.State != SceneState.Yayinda) return;
 
             CLog.Log("AL", card.Scene.Name, card.Scene.FullPath);
-            commander.Al(card.Scene);
+            // AL gitmediyse sahne hala ekranda: kart yayinda kalmali, yoksa
+            // operator yayindan ciktigini sanar.
+            if (!commander.Al(card.Scene))
+            {
+                CLog.Error("AL GONDERILMEDI", card.Scene.No + " - " + card.Scene.Name);
+                Gonderilemedi(card);
+                return;
+            }
+
+            gonderilemeyen.Remove(card.Scene.No);
+            UyariyiTazele();
 
             // AL sahneyi motordan dusuruyor; kart artik hazir degil, bostan basliyor.
             SetOnAir(null);
@@ -888,8 +976,23 @@ namespace HT_SECIM
             List<string> komutlar = VeriKomutlari(scene);
             if (komutlar.Count == 0) return;
 
+            int gitmeyen = 0;
+
             foreach (string komut in komutlar)
-                commander.GonderHam(komut);
+                if (!commander.GonderHam(komut)) gitmeyen++;
+
+            // Sayfa "bunu sahneye yazdim" diye durum tutuyor olabilir (meclis
+            // koltuk renkleri). Komutlardan biri bile gitmediyse o kayit artik
+            // guvenilmez: unutturulur, bir sonraki VER hepsini bastan yazar.
+            if (gitmeyen > 0)
+            {
+                IScenePage sayfa = GetPage(scene) as IScenePage;
+                if (sayfa != null) sayfa.Sifirla();
+
+                CLog.Error("VERI EKSIK GONDERILDI",
+                    gitmeyen + " / " + komutlar.Count + " komut gitmedi | " + scene.FullPath);
+                return;
+            }
 
             CLog.Log("VERI GONDERILDI", komutlar.Count + " komut", scene.FullPath);
         }
