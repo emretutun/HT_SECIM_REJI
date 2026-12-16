@@ -92,6 +92,22 @@ namespace HT_SECIM.Core
         }
 
         /// <summary>
+        /// Sahne EKRANA GELDIKTEN SONRA bir kez daha gonderilmesi gereken komut mu?
+        ///
+        /// PieChart dilimlerini paylasimli bellekten ("MyData") okuyor. HAZIRLA'da
+        /// sahne gizliyken yazilan deger pastaya yansimiyor: ilk VER'de dilimler
+        /// sahnenin tasarim degerleriyle geliyor, GUNCELLE'de (ayni deger, sahne
+        /// gorunurken) duzeliyordu. Bu komutlar VER'in hemen ardindan tekrarlaniyor.
+        /// </summary>
+        public static bool GorunurkenTekrarlanir(string komut)
+        {
+            if (string.IsNullOrEmpty(komut)) return false;
+
+            return komut.IndexOf("*MAP SET_STRING_ELEMENT ", StringComparison.Ordinal) >= 0 ||
+                   komut.IndexOf("$PieChart*GEOM*", StringComparison.Ordinal) >= 0;
+        }
+
+        /// <summary>
         /// PieChart dilim rengi. Once hangi dilim oldugu secilir, sonra rengi yazilir.
         /// Renk 0-255 araliginda gonderilir (okurken 0-1 doner, karistirma).
         /// veri.json'daki "255;170;0" bicimi dogrudan verilebilir.

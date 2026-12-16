@@ -858,6 +858,8 @@ namespace HT_SECIM
                 CLog.Log("VER", card.Scene.Name, card.Scene.FullPath);
                 gitti = commander.Ver(card.Scene);
                 ret = commander.SonRet;
+
+                if (gitti) GorunurkenYaz(card.Scene);
             }
             else if (card.State == SceneState.Hazir)
             {
@@ -868,6 +870,8 @@ namespace HT_SECIM
                 CLog.Log("VER", card.Scene.Name, card.Scene.FullPath);
                 gitti = commander.Ver(card.Scene);
                 ret = commander.SonRet;
+
+                if (gitti) GorunurkenYaz(card.Scene);
             }
             else
             {
@@ -1074,6 +1078,25 @@ namespace HT_SECIM
         }
 
         /// <summary> Sahnenin sayfasinin urettigi komutlar. Sayfasi yoksa bos liste. </summary>
+        /// <summary>
+        /// Sahne az once ekrana verildi: gizliyken yazildiginda etkisi olmayan
+        /// komutlari (pasta dilimleri) bir kez daha gonderir. Animasyon yeni
+        /// basladigi icin fark ekranda gorunmez.
+        /// </summary>
+        private void GorunurkenYaz(SceneInfo scene)
+        {
+            int sayi = 0;
+
+            foreach (string komut in VeriKomutlari(scene))
+            {
+                if (!VizYazim.GorunurkenTekrarlanir(komut)) continue;
+
+                if (commander.GonderHam(komut)) sayi++;
+            }
+
+            if (sayi > 0) CLog.Detail("GORUNURKEN YAZILDI", sayi + " komut | " + scene.FullPath);
+        }
+
         private List<string> VeriKomutlari(SceneInfo scene)
         {
             IScenePage page = GetPage(scene) as IScenePage;

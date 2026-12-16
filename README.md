@@ -334,6 +334,14 @@ eksik görsel, bulunamayan kanal ve kapalı stage satırları oraya isim isim ya
 - Newtonsoft.Json 13 (`packages/` içinde)
 - API modunda: HT SEÇİM API
 
+### Pasta sahneleri (3, 4, 5, 6)
+
+Pasta dilimleri değerini parametreden değil sahnenin paylaşımlı belleğinden
+(`MyData`) okur. Sahne gizliyken yazılan değer pastaya yansımıyor: ilk VER'de
+dilimler tasarımdaki haliyle geliyor, GÜNCELLE'de düzeliyordu. Bu yüzden ilk
+VER'de sahne görünür olduktan hemen sonra dilim değerleri ve renkleri **bir kez
+daha** gönderilir (`debug` logunda `GORUNURKEN YAZILDI`).
+
 ## Provada denenecekler
 
 Aşağıdakiler kodda var ama gerçek Viz Engine üzerinde henüz denenmedi:
