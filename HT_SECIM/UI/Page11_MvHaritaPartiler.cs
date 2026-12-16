@@ -77,70 +77,20 @@ namespace HT_SECIM.UI
             VeridenDoldur();
         }
 
-        /// <summary> Parti satirlarini (sira + parti + oran + vekil) kodla uretir. </summary>
         private void SatirlariKur()
         {
-            pnl_partiler.SuspendLayout();
-            pnl_partiler.Controls.Clear();
             satirlar.Clear();
-
-            Font kalin = new Font("Arial", 10F, FontStyle.Bold);
-            Font normal = new Font("Arial", 9.5F, FontStyle.Regular);
-
-            for (int i = 1; i <= SLOT_SAYISI; i++)
+            ComboBox[] cmbParti = { cmbParti1, cmbParti2, cmbParti3, cmbParti4, cmbParti5, cmbParti6, cmbParti7 };
+            TextBox[] txtOran = { txtOran1, txtOran2, txtOran3, txtOran4, txtOran5, txtOran6, txtOran7 };
+            TextBox[] txtVekil = { txtVekil1, txtVekil2, txtVekil3, txtVekil4, txtVekil5, txtVekil6, txtVekil7 };
+            for (int i = 0; i < SLOT_SAYISI; i++)
             {
-                int y = 8 + (i - 1) * 28;
-
-                Label lblSira = new Label();
-                lblSira.Text = i + ".";
-                lblSira.Font = kalin;
-                lblSira.Location = new Point(8, y + 3);
-                lblSira.Size = new Size(24, 18);
-
-                ComboBox cmbParti = new ComboBox();
-                cmbParti.DropDownStyle = ComboBoxStyle.DropDownList;
-                cmbParti.Font = normal;
-                cmbParti.Location = new Point(34, y);
-                cmbParti.Size = new Size(180, 22);
-                cmbParti.Items.Add("— yok —");
-                foreach (Parti parti in DataService.Veri.Partiler) cmbParti.Items.Add(parti);
-                cmbParti.SelectedIndex = 0;
-
-                Label lblYuzde = new Label();
-                lblYuzde.Text = "%";
-                lblYuzde.Font = kalin;
-                lblYuzde.Location = new Point(222, y + 3);
-                lblYuzde.Size = new Size(16, 18);
-
-                TextBox txtOran = new TextBox();
-                txtOran.Font = normal;
-                txtOran.Location = new Point(240, y);
-                txtOran.Size = new Size(80, 22);
-                txtOran.TextAlign = HorizontalAlignment.Center;
-
-                TextBox txtVekil = new TextBox();
-                txtVekil.Font = normal;
-                txtVekil.Location = new Point(330, y);
-                txtVekil.Size = new Size(60, 22);
-                txtVekil.TextAlign = HorizontalAlignment.Center;
-
-                Label lblMv = new Label();
-                lblMv.Text = "MV";
-                lblMv.Font = kalin;
-                lblMv.Location = new Point(396, y + 3);
-                lblMv.Size = new Size(30, 18);
-
-                pnl_partiler.Controls.Add(lblSira);
-                pnl_partiler.Controls.Add(cmbParti);
-                pnl_partiler.Controls.Add(lblYuzde);
-                pnl_partiler.Controls.Add(txtOran);
-                pnl_partiler.Controls.Add(txtVekil);
-                pnl_partiler.Controls.Add(lblMv);
-
-                satirlar.Add(new PartiSatiri(cmbParti, txtOran, txtVekil));
+                cmbParti[i].Items.Clear();
+                cmbParti[i].Items.Add("— yok —");
+                foreach (Parti parti in DataService.Veri.Partiler) cmbParti[i].Items.Add(parti);
+                cmbParti[i].SelectedIndex = 0;
+                satirlar.Add(new PartiSatiri(cmbParti[i], txtOran[i], txtVekil[i]));
             }
-
-            pnl_partiler.ResumeLayout();
         }
 
         #endregion

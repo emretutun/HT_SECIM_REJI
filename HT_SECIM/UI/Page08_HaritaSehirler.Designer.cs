@@ -44,6 +44,23 @@ namespace HT_SECIM.UI
             this.label1 = new System.Windows.Forms.Label();
             this.ilSecici1 = new HT_SECIM.UI.IlSecici();
             this.pnl_alanlar.SuspendLayout();
+            this.lblSira1 = new System.Windows.Forms.Label();
+            this.cmbAday1 = new System.Windows.Forms.ComboBox();
+            this.lblYuzde1 = new System.Windows.Forms.Label();
+            this.txtOran1 = new System.Windows.Forms.TextBox();
+            this.lblSira2 = new System.Windows.Forms.Label();
+            this.cmbAday2 = new System.Windows.Forms.ComboBox();
+            this.lblYuzde2 = new System.Windows.Forms.Label();
+            this.txtOran2 = new System.Windows.Forms.TextBox();
+            this.lblSira3 = new System.Windows.Forms.Label();
+            this.cmbAday3 = new System.Windows.Forms.ComboBox();
+            this.lblYuzde3 = new System.Windows.Forms.Label();
+            this.txtOran3 = new System.Windows.Forms.TextBox();
+            this.lblSira4 = new System.Windows.Forms.Label();
+            this.cmbAday4 = new System.Windows.Forms.ComboBox();
+            this.lblYuzde4 = new System.Windows.Forms.Label();
+            this.txtOran4 = new System.Windows.Forms.TextBox();
+            this.pnl_adaylar.SuspendLayout();
             this.SuspendLayout();
             //
             // pnl_alanlar
@@ -88,6 +105,22 @@ namespace HT_SECIM.UI
             this.pnl_adaylar.BackColor = System.Drawing.Color.White;
             this.pnl_adaylar.BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle;
             this.pnl_adaylar.Location = new System.Drawing.Point(8, 250);
+            this.pnl_adaylar.Controls.Add(this.lblSira1);
+            this.pnl_adaylar.Controls.Add(this.cmbAday1);
+            this.pnl_adaylar.Controls.Add(this.lblYuzde1);
+            this.pnl_adaylar.Controls.Add(this.txtOran1);
+            this.pnl_adaylar.Controls.Add(this.lblSira2);
+            this.pnl_adaylar.Controls.Add(this.cmbAday2);
+            this.pnl_adaylar.Controls.Add(this.lblYuzde2);
+            this.pnl_adaylar.Controls.Add(this.txtOran2);
+            this.pnl_adaylar.Controls.Add(this.lblSira3);
+            this.pnl_adaylar.Controls.Add(this.cmbAday3);
+            this.pnl_adaylar.Controls.Add(this.lblYuzde3);
+            this.pnl_adaylar.Controls.Add(this.txtOran3);
+            this.pnl_adaylar.Controls.Add(this.lblSira4);
+            this.pnl_adaylar.Controls.Add(this.cmbAday4);
+            this.pnl_adaylar.Controls.Add(this.lblYuzde4);
+            this.pnl_adaylar.Controls.Add(this.txtOran4);
             this.pnl_adaylar.Name = "pnl_adaylar";
             this.pnl_adaylar.Size = new System.Drawing.Size(520, 204);
             this.pnl_adaylar.TabIndex = 13;
@@ -208,6 +241,153 @@ namespace HT_SECIM.UI
             //
             // Page08_HaritaSehirler
             //
+            //
+            // lblSira1
+            //
+            this.lblSira1.Name = "lblSira1";
+            this.lblSira1.Font = new System.Drawing.Font("Segoe UI", 10F, System.Drawing.FontStyle.Bold);
+            this.lblSira1.Location = new System.Drawing.Point(10, 13);
+            this.lblSira1.Size = new System.Drawing.Size(28, 20);
+            this.lblSira1.TabIndex = 0;
+            this.lblSira1.Text = "1.";
+            //
+            // cmbAday1
+            //
+            this.cmbAday1.Name = "cmbAday1";
+            this.cmbAday1.Font = new System.Drawing.Font("Segoe UI", 9.5F);
+            this.cmbAday1.Location = new System.Drawing.Point(42, 10);
+            this.cmbAday1.Size = new System.Drawing.Size(230, 22);
+            this.cmbAday1.TabIndex = 1;
+            this.cmbAday1.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
+            //
+            // lblYuzde1
+            //
+            this.lblYuzde1.Name = "lblYuzde1";
+            this.lblYuzde1.Font = new System.Drawing.Font("Segoe UI", 10F, System.Drawing.FontStyle.Bold);
+            this.lblYuzde1.Location = new System.Drawing.Point(282, 13);
+            this.lblYuzde1.Size = new System.Drawing.Size(18, 20);
+            this.lblYuzde1.TabIndex = 2;
+            this.lblYuzde1.Text = "%";
+            //
+            // txtOran1
+            //
+            this.txtOran1.Name = "txtOran1";
+            this.txtOran1.Font = new System.Drawing.Font("Segoe UI", 9.5F);
+            this.txtOran1.Location = new System.Drawing.Point(302, 10);
+            this.txtOran1.Size = new System.Drawing.Size(100, 22);
+            this.txtOran1.TabIndex = 3;
+            this.txtOran1.TextAlign = System.Windows.Forms.HorizontalAlignment.Center;
+            //
+            // lblSira2
+            //
+            this.lblSira2.Name = "lblSira2";
+            this.lblSira2.Font = new System.Drawing.Font("Segoe UI", 10F, System.Drawing.FontStyle.Bold);
+            this.lblSira2.Location = new System.Drawing.Point(10, 57);
+            this.lblSira2.Size = new System.Drawing.Size(28, 20);
+            this.lblSira2.TabIndex = 4;
+            this.lblSira2.Text = "2.";
+            //
+            // cmbAday2
+            //
+            this.cmbAday2.Name = "cmbAday2";
+            this.cmbAday2.Font = new System.Drawing.Font("Segoe UI", 9.5F);
+            this.cmbAday2.Location = new System.Drawing.Point(42, 54);
+            this.cmbAday2.Size = new System.Drawing.Size(230, 22);
+            this.cmbAday2.TabIndex = 5;
+            this.cmbAday2.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
+            //
+            // lblYuzde2
+            //
+            this.lblYuzde2.Name = "lblYuzde2";
+            this.lblYuzde2.Font = new System.Drawing.Font("Segoe UI", 10F, System.Drawing.FontStyle.Bold);
+            this.lblYuzde2.Location = new System.Drawing.Point(282, 57);
+            this.lblYuzde2.Size = new System.Drawing.Size(18, 20);
+            this.lblYuzde2.TabIndex = 6;
+            this.lblYuzde2.Text = "%";
+            //
+            // txtOran2
+            //
+            this.txtOran2.Name = "txtOran2";
+            this.txtOran2.Font = new System.Drawing.Font("Segoe UI", 9.5F);
+            this.txtOran2.Location = new System.Drawing.Point(302, 54);
+            this.txtOran2.Size = new System.Drawing.Size(100, 22);
+            this.txtOran2.TabIndex = 7;
+            this.txtOran2.TextAlign = System.Windows.Forms.HorizontalAlignment.Center;
+            //
+            // lblSira3
+            //
+            this.lblSira3.Name = "lblSira3";
+            this.lblSira3.Font = new System.Drawing.Font("Segoe UI", 10F, System.Drawing.FontStyle.Bold);
+            this.lblSira3.Location = new System.Drawing.Point(10, 101);
+            this.lblSira3.Size = new System.Drawing.Size(28, 20);
+            this.lblSira3.TabIndex = 8;
+            this.lblSira3.Text = "3.";
+            //
+            // cmbAday3
+            //
+            this.cmbAday3.Name = "cmbAday3";
+            this.cmbAday3.Font = new System.Drawing.Font("Segoe UI", 9.5F);
+            this.cmbAday3.Location = new System.Drawing.Point(42, 98);
+            this.cmbAday3.Size = new System.Drawing.Size(230, 22);
+            this.cmbAday3.TabIndex = 9;
+            this.cmbAday3.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
+            //
+            // lblYuzde3
+            //
+            this.lblYuzde3.Name = "lblYuzde3";
+            this.lblYuzde3.Font = new System.Drawing.Font("Segoe UI", 10F, System.Drawing.FontStyle.Bold);
+            this.lblYuzde3.Location = new System.Drawing.Point(282, 101);
+            this.lblYuzde3.Size = new System.Drawing.Size(18, 20);
+            this.lblYuzde3.TabIndex = 10;
+            this.lblYuzde3.Text = "%";
+            //
+            // txtOran3
+            //
+            this.txtOran3.Name = "txtOran3";
+            this.txtOran3.Font = new System.Drawing.Font("Segoe UI", 9.5F);
+            this.txtOran3.Location = new System.Drawing.Point(302, 98);
+            this.txtOran3.Size = new System.Drawing.Size(100, 22);
+            this.txtOran3.TabIndex = 11;
+            this.txtOran3.TextAlign = System.Windows.Forms.HorizontalAlignment.Center;
+            //
+            // lblSira4
+            //
+            this.lblSira4.Name = "lblSira4";
+            this.lblSira4.Font = new System.Drawing.Font("Segoe UI", 10F, System.Drawing.FontStyle.Bold);
+            this.lblSira4.Location = new System.Drawing.Point(10, 145);
+            this.lblSira4.Size = new System.Drawing.Size(28, 20);
+            this.lblSira4.TabIndex = 12;
+            this.lblSira4.Text = "4.";
+            //
+            // cmbAday4
+            //
+            this.cmbAday4.Name = "cmbAday4";
+            this.cmbAday4.Font = new System.Drawing.Font("Segoe UI", 9.5F);
+            this.cmbAday4.Location = new System.Drawing.Point(42, 142);
+            this.cmbAday4.Size = new System.Drawing.Size(230, 22);
+            this.cmbAday4.TabIndex = 13;
+            this.cmbAday4.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
+            //
+            // lblYuzde4
+            //
+            this.lblYuzde4.Name = "lblYuzde4";
+            this.lblYuzde4.Font = new System.Drawing.Font("Segoe UI", 10F, System.Drawing.FontStyle.Bold);
+            this.lblYuzde4.Location = new System.Drawing.Point(282, 145);
+            this.lblYuzde4.Size = new System.Drawing.Size(18, 20);
+            this.lblYuzde4.TabIndex = 14;
+            this.lblYuzde4.Text = "%";
+            //
+            // txtOran4
+            //
+            this.txtOran4.Name = "txtOran4";
+            this.txtOran4.Font = new System.Drawing.Font("Segoe UI", 9.5F);
+            this.txtOran4.Location = new System.Drawing.Point(302, 142);
+            this.txtOran4.Size = new System.Drawing.Size(100, 22);
+            this.txtOran4.TabIndex = 15;
+            this.txtOran4.TextAlign = System.Windows.Forms.HorizontalAlignment.Center;
+            //
+            // Page08_HaritaSehirler
+            //
             this.AutoScaleDimensions = new System.Drawing.SizeF(6F, 13F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
             this.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(234)))), ((int)(((byte)(245)))), ((int)(((byte)(234)))));
@@ -217,6 +397,8 @@ namespace HT_SECIM.UI
             this.Size = new System.Drawing.Size(980, 560);
             this.pnl_alanlar.ResumeLayout(false);
             this.pnl_alanlar.PerformLayout();
+            this.pnl_adaylar.ResumeLayout(false);
+            this.pnl_adaylar.PerformLayout();
             this.ResumeLayout(false);
 
         }
@@ -239,5 +421,21 @@ namespace HT_SECIM.UI
         private System.Windows.Forms.ComboBox cmb_secim;
         private System.Windows.Forms.Label label1;
         private IlSecici ilSecici1;
+        private System.Windows.Forms.Label lblSira1;
+        private System.Windows.Forms.ComboBox cmbAday1;
+        private System.Windows.Forms.Label lblYuzde1;
+        private System.Windows.Forms.TextBox txtOran1;
+        private System.Windows.Forms.Label lblSira2;
+        private System.Windows.Forms.ComboBox cmbAday2;
+        private System.Windows.Forms.Label lblYuzde2;
+        private System.Windows.Forms.TextBox txtOran2;
+        private System.Windows.Forms.Label lblSira3;
+        private System.Windows.Forms.ComboBox cmbAday3;
+        private System.Windows.Forms.Label lblYuzde3;
+        private System.Windows.Forms.TextBox txtOran3;
+        private System.Windows.Forms.Label lblSira4;
+        private System.Windows.Forms.ComboBox cmbAday4;
+        private System.Windows.Forms.Label lblYuzde4;
+        private System.Windows.Forms.TextBox txtOran4;
     }
 }

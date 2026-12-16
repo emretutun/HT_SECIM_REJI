@@ -79,53 +79,17 @@ namespace HT_SECIM.UI
 
         private void SatirlariKur()
         {
-            pnl_adaylar.SuspendLayout();
-            pnl_adaylar.Controls.Clear();
             satirlar.Clear();
-
-            Font kalin = new Font("Arial", 10F, FontStyle.Bold);
-            Font normal = new Font("Arial", 9.5F, FontStyle.Regular);
-
-            for (int i = 1; i <= SLOT_SAYISI; i++)
+            ComboBox[] cmbAday = { cmbAday1, cmbAday2 };
+            TextBox[] txtOran = { txtOran1, txtOran2 };
+            for (int i = 0; i < SLOT_SAYISI; i++)
             {
-                int y = 12 + (i - 1) * 44;
-
-                Label lblSira = new Label();
-                lblSira.Text = i + ".";
-                lblSira.Font = kalin;
-                lblSira.Location = new Point(10, y + 3);
-                lblSira.Size = new Size(28, 20);
-
-                ComboBox cmbAday = new ComboBox();
-                cmbAday.DropDownStyle = ComboBoxStyle.DropDownList;
-                cmbAday.Font = normal;
-                cmbAday.Location = new Point(42, y);
-                cmbAday.Size = new Size(230, 22);
-                cmbAday.Items.Add("— yok —");
-                foreach (Aday aday in DataService.Veri.Adaylar) cmbAday.Items.Add(aday);
-                cmbAday.SelectedIndex = 0;
-
-                Label lblYuzde = new Label();
-                lblYuzde.Text = "%";
-                lblYuzde.Font = kalin;
-                lblYuzde.Location = new Point(282, y + 3);
-                lblYuzde.Size = new Size(18, 20);
-
-                TextBox txtOran = new TextBox();
-                txtOran.Font = normal;
-                txtOran.Location = new Point(302, y);
-                txtOran.Size = new Size(100, 22);
-                txtOran.TextAlign = HorizontalAlignment.Center;
-
-                pnl_adaylar.Controls.Add(lblSira);
-                pnl_adaylar.Controls.Add(cmbAday);
-                pnl_adaylar.Controls.Add(lblYuzde);
-                pnl_adaylar.Controls.Add(txtOran);
-
-                satirlar.Add(new AdaySatiri(cmbAday, txtOran));
+                cmbAday[i].Items.Clear();
+                cmbAday[i].Items.Add("— yok —");
+                foreach (Aday aday in DataService.Veri.Adaylar) cmbAday[i].Items.Add(aday);
+                cmbAday[i].SelectedIndex = 0;
+                satirlar.Add(new AdaySatiri(cmbAday[i], txtOran[i]));
             }
-
-            pnl_adaylar.ResumeLayout();
         }
 
         #endregion

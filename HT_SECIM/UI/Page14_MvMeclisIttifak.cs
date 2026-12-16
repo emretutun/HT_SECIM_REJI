@@ -105,54 +105,18 @@ namespace HT_SECIM.UI
 
         private void SatirlariKur()
         {
-            pnl_partiler.SuspendLayout();
-            pnl_partiler.Controls.Clear();
             satirlar.Clear();
-
-            Font kalin = new Font("Arial", 10F, FontStyle.Bold);
-            Font normal = new Font("Arial", 9.5F, FontStyle.Regular);
-
-            for (int i = 1; i <= SLOT_SAYISI; i++)
+            ComboBox[] cmbIttifak = { cmbIttifak1, cmbIttifak2, cmbIttifak3, cmbIttifak4, cmbIttifak5 };
+            TextBox[] txtVekil = { txtVekil1, txtVekil2, txtVekil3, txtVekil4, txtVekil5 };
+            for (int i = 0; i < SLOT_SAYISI; i++)
             {
-                int y = 8 + (i - 1) * 32;
-
-                Label lblSira = new Label();
-                lblSira.Text = i + ".";
-                lblSira.Font = kalin;
-                lblSira.Location = new Point(8, y + 3);
-                lblSira.Size = new Size(24, 18);
-
-                ComboBox cmbIttifak = new ComboBox();
-                cmbIttifak.DropDownStyle = ComboBoxStyle.DropDownList;
-                cmbIttifak.Font = normal;
-                cmbIttifak.Location = new Point(34, y);
-                cmbIttifak.Size = new Size(260, 22);
-                cmbIttifak.Items.Add("— yok —");
+                cmbIttifak[i].Items.Clear();
+                cmbIttifak[i].Items.Add("— yok —");
                 foreach (string kod in DataService.Ittifaklar())
-                    cmbIttifak.Items.Add(new IttifakSecimi(kod));
-                cmbIttifak.SelectedIndex = 0;
-
-                TextBox txtVekil = new TextBox();
-                txtVekil.Font = normal;
-                txtVekil.Location = new Point(302, y);
-                txtVekil.Size = new Size(70, 22);
-                txtVekil.TextAlign = HorizontalAlignment.Center;
-
-                Label lblMv = new Label();
-                lblMv.Text = "MV";
-                lblMv.Font = kalin;
-                lblMv.Location = new Point(378, y + 3);
-                lblMv.Size = new Size(30, 18);
-
-                pnl_partiler.Controls.Add(lblSira);
-                pnl_partiler.Controls.Add(cmbIttifak);
-                pnl_partiler.Controls.Add(txtVekil);
-                pnl_partiler.Controls.Add(lblMv);
-
-                satirlar.Add(new IttifakSatiri(cmbIttifak, txtVekil));
+                    cmbIttifak[i].Items.Add(new IttifakSecimi(kod));
+                cmbIttifak[i].SelectedIndex = 0;
+                satirlar.Add(new IttifakSatiri(cmbIttifak[i], txtVekil[i]));
             }
-
-            pnl_partiler.ResumeLayout();
         }
 
         #endregion

@@ -7,16 +7,13 @@ using System.Windows.Forms;
 
 namespace HT_SECIM.UI
 {
-    public delegate void IlSecildiEvent(Il il);
-
     /// <summary>
     /// Kategori butonlari + il listesi. Bircok sahne sayfasinda tekrar kullanilir.
     /// Kategoriler veri.json'daki "gruplar" bolumunden uretilir.
     /// </summary>
     public partial class IlSecici : UserControl
     {
-        // Grup butonlari calisma aninda uretiliyor; tema agaci gezerken henuz
-        // ortada olmadiklari icin renklerini buradan aliyorlar.
+        // Seçili grubu veri yenilendiğinde de aynı renklerle göster.
         private static readonly Color BTN_NORMAL = Tema.Yuzey;
         private static readonly Color BTN_AKTIF  = Tema.Vurgu;
 
@@ -128,25 +125,28 @@ namespace HT_SECIM.UI
         public void Yukle(string acilisGrupKod)
         {
             pnl_gruplar.SuspendLayout();
-            pnl_gruplar.Controls.Clear();
+            foreach (Control grupDugmesi in pnl_gruplar.Controls) grupDugmesi.Visible = false;
             grupButonlari.Clear();
 
             foreach (Grup grup in DataService.Veri.Gruplar)
             {
-                Button btn = new Button();
+                Button btn;
+                if (grupButonlari.Count < pnl_gruplar.Controls.Count)
+                    btn = (Button)pnl_gruplar.Controls[grupButonlari.Count];
+                else
+                {
+                    btn = new Button { Size = btn_grup1.Size, Margin = btn_grup1.Margin, Font = btn_grup1.Font };
+                    pnl_gruplar.Controls.Add(btn);
+                }
+                btn.Visible = true;
                 btn.Text = grup.Ad;
                 btn.Tag = grup.Kod;
-                btn.Width = pnl_gruplar.ClientSize.Width - 12;
-                btn.Height = 48;
-                btn.Margin = new Padding(0, 0, 0, 4);
-                btn.Font = Tema.Yazi(9.75F, FontStyle.Bold);
-                btn.TextAlign = ContentAlignment.MiddleCenter;
+                btn.Click -= Grup_Click;
                 btn.Click += Grup_Click;
 
                 Tema.Dugme(btn, BTN_NORMAL, Tema.Metin);
 
                 grupButonlari.Add(btn);
-                pnl_gruplar.Controls.Add(btn);
             }
 
             pnl_gruplar.ResumeLayout();
@@ -447,4 +447,6 @@ namespace HT_SECIM.UI
             if (OnIlSecildi != null) OnIlSecildi(il);
         }
     }
+
+    public delegate void IlSecildiEvent(Il il);
 }

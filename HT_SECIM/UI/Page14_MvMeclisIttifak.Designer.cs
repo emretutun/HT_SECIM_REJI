@@ -45,6 +45,27 @@ namespace HT_SECIM.UI
             this.label1 = new System.Windows.Forms.Label();
             this.pnl_sol.SuspendLayout();
             this.pnl_alanlar.SuspendLayout();
+            this.lblSira1 = new System.Windows.Forms.Label();
+            this.cmbIttifak1 = new System.Windows.Forms.ComboBox();
+            this.txtVekil1 = new System.Windows.Forms.TextBox();
+            this.lblMv1 = new System.Windows.Forms.Label();
+            this.lblSira2 = new System.Windows.Forms.Label();
+            this.cmbIttifak2 = new System.Windows.Forms.ComboBox();
+            this.txtVekil2 = new System.Windows.Forms.TextBox();
+            this.lblMv2 = new System.Windows.Forms.Label();
+            this.lblSira3 = new System.Windows.Forms.Label();
+            this.cmbIttifak3 = new System.Windows.Forms.ComboBox();
+            this.txtVekil3 = new System.Windows.Forms.TextBox();
+            this.lblMv3 = new System.Windows.Forms.Label();
+            this.lblSira4 = new System.Windows.Forms.Label();
+            this.cmbIttifak4 = new System.Windows.Forms.ComboBox();
+            this.txtVekil4 = new System.Windows.Forms.TextBox();
+            this.lblMv4 = new System.Windows.Forms.Label();
+            this.lblSira5 = new System.Windows.Forms.Label();
+            this.cmbIttifak5 = new System.Windows.Forms.ComboBox();
+            this.txtVekil5 = new System.Windows.Forms.TextBox();
+            this.lblMv5 = new System.Windows.Forms.Label();
+            this.pnl_partiler.SuspendLayout();
             this.SuspendLayout();
             //
             // pnl_sol
@@ -118,6 +139,26 @@ namespace HT_SECIM.UI
             this.pnl_partiler.BackColor = System.Drawing.Color.White;
             this.pnl_partiler.BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle;
             this.pnl_partiler.Location = new System.Drawing.Point(8, 250);
+            this.pnl_partiler.Controls.Add(this.lblSira1);
+            this.pnl_partiler.Controls.Add(this.cmbIttifak1);
+            this.pnl_partiler.Controls.Add(this.txtVekil1);
+            this.pnl_partiler.Controls.Add(this.lblMv1);
+            this.pnl_partiler.Controls.Add(this.lblSira2);
+            this.pnl_partiler.Controls.Add(this.cmbIttifak2);
+            this.pnl_partiler.Controls.Add(this.txtVekil2);
+            this.pnl_partiler.Controls.Add(this.lblMv2);
+            this.pnl_partiler.Controls.Add(this.lblSira3);
+            this.pnl_partiler.Controls.Add(this.cmbIttifak3);
+            this.pnl_partiler.Controls.Add(this.txtVekil3);
+            this.pnl_partiler.Controls.Add(this.lblMv3);
+            this.pnl_partiler.Controls.Add(this.lblSira4);
+            this.pnl_partiler.Controls.Add(this.cmbIttifak4);
+            this.pnl_partiler.Controls.Add(this.txtVekil4);
+            this.pnl_partiler.Controls.Add(this.lblMv4);
+            this.pnl_partiler.Controls.Add(this.lblSira5);
+            this.pnl_partiler.Controls.Add(this.cmbIttifak5);
+            this.pnl_partiler.Controls.Add(this.txtVekil5);
+            this.pnl_partiler.Controls.Add(this.lblMv5);
             this.pnl_partiler.Name = "pnl_partiler";
             this.pnl_partiler.Size = new System.Drawing.Size(520, 210);
             this.pnl_partiler.TabIndex = 13;
@@ -212,6 +253,189 @@ namespace HT_SECIM.UI
             //
             // Page14_MvMeclisIttifak
             //
+            //
+            // lblSira1
+            //
+            this.lblSira1.Name = "lblSira1";
+            this.lblSira1.Font = new System.Drawing.Font("Segoe UI", 10F, System.Drawing.FontStyle.Bold);
+            this.lblSira1.Location = new System.Drawing.Point(8, 11);
+            this.lblSira1.Size = new System.Drawing.Size(24, 18);
+            this.lblSira1.TabIndex = 0;
+            this.lblSira1.Text = "1.";
+            //
+            // cmbIttifak1
+            //
+            this.cmbIttifak1.Name = "cmbIttifak1";
+            this.cmbIttifak1.Font = new System.Drawing.Font("Segoe UI", 9.5F);
+            this.cmbIttifak1.Location = new System.Drawing.Point(34, 8);
+            this.cmbIttifak1.Size = new System.Drawing.Size(260, 22);
+            this.cmbIttifak1.TabIndex = 1;
+            this.cmbIttifak1.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
+            //
+            // txtVekil1
+            //
+            this.txtVekil1.Name = "txtVekil1";
+            this.txtVekil1.Font = new System.Drawing.Font("Segoe UI", 9.5F);
+            this.txtVekil1.Location = new System.Drawing.Point(302, 8);
+            this.txtVekil1.Size = new System.Drawing.Size(70, 22);
+            this.txtVekil1.TabIndex = 2;
+            this.txtVekil1.TextAlign = System.Windows.Forms.HorizontalAlignment.Center;
+            //
+            // lblMv1
+            //
+            this.lblMv1.Name = "lblMv1";
+            this.lblMv1.Font = new System.Drawing.Font("Segoe UI", 10F, System.Drawing.FontStyle.Bold);
+            this.lblMv1.Location = new System.Drawing.Point(378, 11);
+            this.lblMv1.Size = new System.Drawing.Size(30, 18);
+            this.lblMv1.TabIndex = 3;
+            this.lblMv1.Text = "MV";
+            //
+            // lblSira2
+            //
+            this.lblSira2.Name = "lblSira2";
+            this.lblSira2.Font = new System.Drawing.Font("Segoe UI", 10F, System.Drawing.FontStyle.Bold);
+            this.lblSira2.Location = new System.Drawing.Point(8, 43);
+            this.lblSira2.Size = new System.Drawing.Size(24, 18);
+            this.lblSira2.TabIndex = 4;
+            this.lblSira2.Text = "2.";
+            //
+            // cmbIttifak2
+            //
+            this.cmbIttifak2.Name = "cmbIttifak2";
+            this.cmbIttifak2.Font = new System.Drawing.Font("Segoe UI", 9.5F);
+            this.cmbIttifak2.Location = new System.Drawing.Point(34, 40);
+            this.cmbIttifak2.Size = new System.Drawing.Size(260, 22);
+            this.cmbIttifak2.TabIndex = 5;
+            this.cmbIttifak2.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
+            //
+            // txtVekil2
+            //
+            this.txtVekil2.Name = "txtVekil2";
+            this.txtVekil2.Font = new System.Drawing.Font("Segoe UI", 9.5F);
+            this.txtVekil2.Location = new System.Drawing.Point(302, 40);
+            this.txtVekil2.Size = new System.Drawing.Size(70, 22);
+            this.txtVekil2.TabIndex = 6;
+            this.txtVekil2.TextAlign = System.Windows.Forms.HorizontalAlignment.Center;
+            //
+            // lblMv2
+            //
+            this.lblMv2.Name = "lblMv2";
+            this.lblMv2.Font = new System.Drawing.Font("Segoe UI", 10F, System.Drawing.FontStyle.Bold);
+            this.lblMv2.Location = new System.Drawing.Point(378, 43);
+            this.lblMv2.Size = new System.Drawing.Size(30, 18);
+            this.lblMv2.TabIndex = 7;
+            this.lblMv2.Text = "MV";
+            //
+            // lblSira3
+            //
+            this.lblSira3.Name = "lblSira3";
+            this.lblSira3.Font = new System.Drawing.Font("Segoe UI", 10F, System.Drawing.FontStyle.Bold);
+            this.lblSira3.Location = new System.Drawing.Point(8, 75);
+            this.lblSira3.Size = new System.Drawing.Size(24, 18);
+            this.lblSira3.TabIndex = 8;
+            this.lblSira3.Text = "3.";
+            //
+            // cmbIttifak3
+            //
+            this.cmbIttifak3.Name = "cmbIttifak3";
+            this.cmbIttifak3.Font = new System.Drawing.Font("Segoe UI", 9.5F);
+            this.cmbIttifak3.Location = new System.Drawing.Point(34, 72);
+            this.cmbIttifak3.Size = new System.Drawing.Size(260, 22);
+            this.cmbIttifak3.TabIndex = 9;
+            this.cmbIttifak3.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
+            //
+            // txtVekil3
+            //
+            this.txtVekil3.Name = "txtVekil3";
+            this.txtVekil3.Font = new System.Drawing.Font("Segoe UI", 9.5F);
+            this.txtVekil3.Location = new System.Drawing.Point(302, 72);
+            this.txtVekil3.Size = new System.Drawing.Size(70, 22);
+            this.txtVekil3.TabIndex = 10;
+            this.txtVekil3.TextAlign = System.Windows.Forms.HorizontalAlignment.Center;
+            //
+            // lblMv3
+            //
+            this.lblMv3.Name = "lblMv3";
+            this.lblMv3.Font = new System.Drawing.Font("Segoe UI", 10F, System.Drawing.FontStyle.Bold);
+            this.lblMv3.Location = new System.Drawing.Point(378, 75);
+            this.lblMv3.Size = new System.Drawing.Size(30, 18);
+            this.lblMv3.TabIndex = 11;
+            this.lblMv3.Text = "MV";
+            //
+            // lblSira4
+            //
+            this.lblSira4.Name = "lblSira4";
+            this.lblSira4.Font = new System.Drawing.Font("Segoe UI", 10F, System.Drawing.FontStyle.Bold);
+            this.lblSira4.Location = new System.Drawing.Point(8, 107);
+            this.lblSira4.Size = new System.Drawing.Size(24, 18);
+            this.lblSira4.TabIndex = 12;
+            this.lblSira4.Text = "4.";
+            //
+            // cmbIttifak4
+            //
+            this.cmbIttifak4.Name = "cmbIttifak4";
+            this.cmbIttifak4.Font = new System.Drawing.Font("Segoe UI", 9.5F);
+            this.cmbIttifak4.Location = new System.Drawing.Point(34, 104);
+            this.cmbIttifak4.Size = new System.Drawing.Size(260, 22);
+            this.cmbIttifak4.TabIndex = 13;
+            this.cmbIttifak4.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
+            //
+            // txtVekil4
+            //
+            this.txtVekil4.Name = "txtVekil4";
+            this.txtVekil4.Font = new System.Drawing.Font("Segoe UI", 9.5F);
+            this.txtVekil4.Location = new System.Drawing.Point(302, 104);
+            this.txtVekil4.Size = new System.Drawing.Size(70, 22);
+            this.txtVekil4.TabIndex = 14;
+            this.txtVekil4.TextAlign = System.Windows.Forms.HorizontalAlignment.Center;
+            //
+            // lblMv4
+            //
+            this.lblMv4.Name = "lblMv4";
+            this.lblMv4.Font = new System.Drawing.Font("Segoe UI", 10F, System.Drawing.FontStyle.Bold);
+            this.lblMv4.Location = new System.Drawing.Point(378, 107);
+            this.lblMv4.Size = new System.Drawing.Size(30, 18);
+            this.lblMv4.TabIndex = 15;
+            this.lblMv4.Text = "MV";
+            //
+            // lblSira5
+            //
+            this.lblSira5.Name = "lblSira5";
+            this.lblSira5.Font = new System.Drawing.Font("Segoe UI", 10F, System.Drawing.FontStyle.Bold);
+            this.lblSira5.Location = new System.Drawing.Point(8, 139);
+            this.lblSira5.Size = new System.Drawing.Size(24, 18);
+            this.lblSira5.TabIndex = 16;
+            this.lblSira5.Text = "5.";
+            //
+            // cmbIttifak5
+            //
+            this.cmbIttifak5.Name = "cmbIttifak5";
+            this.cmbIttifak5.Font = new System.Drawing.Font("Segoe UI", 9.5F);
+            this.cmbIttifak5.Location = new System.Drawing.Point(34, 136);
+            this.cmbIttifak5.Size = new System.Drawing.Size(260, 22);
+            this.cmbIttifak5.TabIndex = 17;
+            this.cmbIttifak5.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
+            //
+            // txtVekil5
+            //
+            this.txtVekil5.Name = "txtVekil5";
+            this.txtVekil5.Font = new System.Drawing.Font("Segoe UI", 9.5F);
+            this.txtVekil5.Location = new System.Drawing.Point(302, 136);
+            this.txtVekil5.Size = new System.Drawing.Size(70, 22);
+            this.txtVekil5.TabIndex = 18;
+            this.txtVekil5.TextAlign = System.Windows.Forms.HorizontalAlignment.Center;
+            //
+            // lblMv5
+            //
+            this.lblMv5.Name = "lblMv5";
+            this.lblMv5.Font = new System.Drawing.Font("Segoe UI", 10F, System.Drawing.FontStyle.Bold);
+            this.lblMv5.Location = new System.Drawing.Point(378, 139);
+            this.lblMv5.Size = new System.Drawing.Size(30, 18);
+            this.lblMv5.TabIndex = 19;
+            this.lblMv5.Text = "MV";
+            //
+            // Page14_MvMeclisIttifak
+            //
             this.AutoScaleDimensions = new System.Drawing.SizeF(6F, 13F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
             this.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(234)))), ((int)(((byte)(245)))), ((int)(((byte)(234)))));
@@ -222,6 +446,8 @@ namespace HT_SECIM.UI
             this.pnl_sol.ResumeLayout(false);
             this.pnl_alanlar.ResumeLayout(false);
             this.pnl_alanlar.PerformLayout();
+            this.pnl_partiler.ResumeLayout(false);
+            this.pnl_partiler.PerformLayout();
             this.ResumeLayout(false);
 
         }
@@ -244,5 +470,25 @@ namespace HT_SECIM.UI
         private System.Windows.Forms.Label label2;
         private System.Windows.Forms.ComboBox cmb_secim;
         private System.Windows.Forms.Label label1;
+        private System.Windows.Forms.Label lblSira1;
+        private System.Windows.Forms.ComboBox cmbIttifak1;
+        private System.Windows.Forms.TextBox txtVekil1;
+        private System.Windows.Forms.Label lblMv1;
+        private System.Windows.Forms.Label lblSira2;
+        private System.Windows.Forms.ComboBox cmbIttifak2;
+        private System.Windows.Forms.TextBox txtVekil2;
+        private System.Windows.Forms.Label lblMv2;
+        private System.Windows.Forms.Label lblSira3;
+        private System.Windows.Forms.ComboBox cmbIttifak3;
+        private System.Windows.Forms.TextBox txtVekil3;
+        private System.Windows.Forms.Label lblMv3;
+        private System.Windows.Forms.Label lblSira4;
+        private System.Windows.Forms.ComboBox cmbIttifak4;
+        private System.Windows.Forms.TextBox txtVekil4;
+        private System.Windows.Forms.Label lblMv4;
+        private System.Windows.Forms.Label lblSira5;
+        private System.Windows.Forms.ComboBox cmbIttifak5;
+        private System.Windows.Forms.TextBox txtVekil5;
+        private System.Windows.Forms.Label lblMv5;
     }
 }

@@ -304,24 +304,10 @@ namespace HT_SECIM
             System.Media.SystemSounds.Exclamation.Play();
         }
 
-        private Label lbl_veri_uyari;
 
         /// <summary> Sayfa alaninin ustunde, yeni veri VER'i bekliyorsa gorunen serit. </summary>
         private void UyariyiKur()
         {
-            lbl_veri_uyari = new Label();
-
-            lbl_veri_uyari.Text      = UYARI_YENI_VERI;
-            lbl_veri_uyari.Dock      = DockStyle.Top;
-            lbl_veri_uyari.Height    = 44;
-            lbl_veri_uyari.Font      = Tema.Yazi(10F, FontStyle.Bold);
-            lbl_veri_uyari.BackColor = Tema.Hazir;
-            lbl_veri_uyari.ForeColor = Color.Black;
-            lbl_veri_uyari.TextAlign = ContentAlignment.MiddleCenter;
-            lbl_veri_uyari.Cursor    = Cursors.Hand;
-            lbl_veri_uyari.Tag       = Tema.DISI;
-            lbl_veri_uyari.Visible   = false;
-
             headTip.SetToolTip(lbl_veri_uyari, "Tıklayınca uyarı kapanır");
 
             // Reji yeni degeri yayina vermek istemiyorsa uyariyi elle kapatabilsin.
@@ -357,26 +343,7 @@ namespace HT_SECIM
                 UyariyiTazele();
             };
 
-            pnl_page.Controls.Add(lbl_veri_uyari);
-
-            // Besleme uyarisi: bir il ya da secim uzun suredir guncellenmiyor,
-            // ya da besleme sessiz. Rakamlarin "sakin" mi "takili" mi oldugu
-            // ancak boyle ayirt ediliyor.
-            lbl_besleme_uyari = new Label();
-
-            lbl_besleme_uyari.Dock      = DockStyle.Top;
-            lbl_besleme_uyari.Height    = 40;
-            lbl_besleme_uyari.Font      = Tema.Yazi(10F, FontStyle.Bold);
-            lbl_besleme_uyari.BackColor = Color.FromArgb(214, 96, 20);
-            lbl_besleme_uyari.ForeColor = Color.White;
-            lbl_besleme_uyari.TextAlign = ContentAlignment.MiddleCenter;
-            lbl_besleme_uyari.Tag       = Tema.DISI;
-            lbl_besleme_uyari.Visible   = false;
-
-            pnl_page.Controls.Add(lbl_besleme_uyari);
         }
-
-        private Label lbl_besleme_uyari;
 
         /// <summary>
         /// Besleme uyarisi seridi. Ilk uyari yaziliyor, fazlasi "+N" ve
@@ -531,21 +498,19 @@ namespace HT_SECIM
         #region Gorunum
 
         /// <summary>
-        /// Koyu temayi butun kontrol agacina uygular, sonra kendi rengini
-        /// korumasi gerekenleri elle boyar.
+        /// Bağlantı, yayın durumları ve geliştirici görünümünü günceller.
         /// </summary>
         private void TemayiUygula()
         {
-            Tema.Uygula(this);
+            Tema.Uygula(cmb_engine);
+            Tema.Uygula(pnl_cmd);
+            Tema.Uygula(lst_log);
 
             pnl_left.BackColor = Tema.KartPaneli;
             pnl_sol.BackColor  = Tema.KartPaneli;
             pnl_page.BackColor = Tema.Zemin;
             pnl_top.BackColor  = Tema.UstSerit;
-            pnl_head.BackColor = Tema.Yuzey;
-
-            txt_ara.BackColor = Tema.Girdi;
-            txt_ara.ForeColor = Color.White;
+            pnl_head.BackColor = Color.White;
 
             lbl_onair.BackColor      = Tema.Bos;
             lbl_onair.ForeColor      = Color.White;
@@ -720,11 +685,14 @@ namespace HT_SECIM
         private void BuildSceneCards()
         {
             pnl_left.SuspendLayout();
-            pnl_left.Controls.Clear();
+            SceneCard[] tasarimKartlari = { kart1, kart2, kart3, kart4, kart5, kart6 };
+            foreach (SceneCard kart in tasarimKartlari) kart.Visible = false;
             cards.Clear();
             foreach (SceneInfo s in SceneRepository.Scenes)
             {
-                SceneCard card = new SceneCard();
+                SceneCard card = cards.Count < tasarimKartlari.Length
+                    ? tasarimKartlari[cards.Count] : new SceneCard();
+                card.Visible = true;
                 card.Scene = s;
 
                 card.OnCardClicked += Card_OnCardClicked;
@@ -738,9 +706,10 @@ namespace HT_SECIM
                 }
 
                 cards.Add(card);
-                pnl_left.Controls.Add(card);
+                if (card.Parent == null) pnl_left.Controls.Add(card);
             }
 
+            eslesmeYok.SendToBack();
             pnl_left.ResumeLayout();
             CLog.Log("SAHNE KARTLARI OLUSTURULDU",
                 cards.Count + " kart");
@@ -1068,7 +1037,7 @@ namespace HT_SECIM
             UserControl page;
             if (pages.TryGetValue(scene.No, out page)) return page;
 
-            page = ScenePageFactory.Create(scene);
+            page = scene.No == 1 ? barGrafik : ScenePageFactory.Create(scene);
 
             if (page != null)
             {
@@ -1082,7 +1051,7 @@ namespace HT_SECIM
                 // boylece yeni bir sayfa eklendiginde renk icin hicbir sey yapmak gerekmiyor.
                 Tema.Uygula(page);
 
-                editor.Controls.Add(page);
+                if (page.Parent == null) editor.Controls.Add(page);
             }
 
             pages[scene.No] = page;   // null da saklanir, her seferinde yeniden denenmesin
@@ -1293,7 +1262,6 @@ namespace HT_SECIM
         private void cmb_engine_SelectedIndexChanged(object sender, EventArgs e)
         {
             EngineInfo info = cmb_engine.SelectedItem as EngineInfo;
-            if (info != null) txt_ip.Text = info.IP;
 
             // Nabiz thread'i ComboBox'a erisemez; secim alanda tutuluyor.
             seciliEngine = info;

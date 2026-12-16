@@ -130,62 +130,24 @@ namespace HT_SECIM.UI
             if (cmb_ittifak.Items.Count > 0) cmb_ittifak.SelectedIndex = 0;
         }
 
-        /// <summary> Sira satirlarini (sira no + parti + oran) kodla uretir. </summary>
         private void SatirlariKur()
         {
-            pnl_partiler.SuspendLayout();
-            pnl_partiler.Controls.Clear();
             satirlar.Clear();
-
-            Font kalin = new Font("Arial", 10F, FontStyle.Bold);
-            Font normal = new Font("Arial", 9.5F, FontStyle.Regular);
-
-            int slot = SlotSayisi;
-
-            // 6 satirda panele sigmasi icin araligi biraz daraltiyoruz.
-            int ust = (slot > 4) ? 8 : 12;
-            int aralik = (slot > 4) ? 38 : 46;
-
-            for (int i = 1; i <= slot; i++)
+            Label[] lblSira = { lblSira1, lblSira2, lblSira3, lblSira4, lblSira5, lblSira6, lblSira7, lblSira8 };
+            ComboBox[] cmbParti = { cmbParti1, cmbParti2, cmbParti3, cmbParti4, cmbParti5, cmbParti6, cmbParti7, cmbParti8 };
+            Label[] lblYuzde = { lblYuzde1, lblYuzde2, lblYuzde3, lblYuzde4, lblYuzde5, lblYuzde6, lblYuzde7, lblYuzde8 };
+            TextBox[] txtOran = { txtOran1, txtOran2, txtOran3, txtOran4, txtOran5, txtOran6, txtOran7, txtOran8 };
+            int adet = SlotSayisi;
+            for (int i = 0; i < cmbParti.Length; i++)
             {
-                int y = ust + (i - 1) * aralik;
-
-                Label lblSira = new Label();
-                lblSira.Text = i + ".";
-                lblSira.Font = kalin;
-                lblSira.Location = new Point(10, y + 3);
-                lblSira.Size = new Size(28, 20);
-
-                ComboBox cmbParti = new ComboBox();
-                cmbParti.DropDownStyle = ComboBoxStyle.DropDownList;
-                cmbParti.Font = normal;
-                cmbParti.Location = new Point(42, y);
-                cmbParti.Size = new Size(230, 22);
-                cmbParti.Items.Add("— yok —");
-                foreach (Parti parti in DataService.Veri.Partiler) cmbParti.Items.Add(parti);
-                cmbParti.SelectedIndex = 0;
-
-                Label lblYuzde = new Label();
-                lblYuzde.Text = "%";
-                lblYuzde.Font = kalin;
-                lblYuzde.Location = new Point(282, y + 3);
-                lblYuzde.Size = new Size(18, 20);
-
-                TextBox txtOran = new TextBox();
-                txtOran.Font = normal;
-                txtOran.Location = new Point(302, y);
-                txtOran.Size = new Size(100, 22);
-                txtOran.TextAlign = HorizontalAlignment.Center;
-
-                pnl_partiler.Controls.Add(lblSira);
-                pnl_partiler.Controls.Add(cmbParti);
-                pnl_partiler.Controls.Add(lblYuzde);
-                pnl_partiler.Controls.Add(txtOran);
-
-                satirlar.Add(new PartiSatiri(cmbParti, txtOran));
+                lblSira[i].Visible = cmbParti[i].Visible = lblYuzde[i].Visible = txtOran[i].Visible = i < adet;
+                if (i >= adet) continue;
+                cmbParti[i].Items.Clear();
+                cmbParti[i].Items.Add("— yok —");
+                foreach (Parti parti in DataService.Veri.Partiler) cmbParti[i].Items.Add(parti);
+                cmbParti[i].SelectedIndex = 0;
+                satirlar.Add(new PartiSatiri(cmbParti[i], txtOran[i]));
             }
-
-            pnl_partiler.ResumeLayout();
         }
 
         #endregion

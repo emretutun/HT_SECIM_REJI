@@ -7,21 +7,6 @@ using System.Windows.Forms;
 
 namespace HT_SECIM.UI
 {
-    public delegate void SceneCardEvent(SceneCard card);
-
-    /// <summary> Sahnenin engine uzerindeki durumu </summary>
-    public enum SceneState
-    {
-        /// <summary> Engine'e yuklenmedi </summary>
-        Bos = 0,
-
-        /// <summary> Yuklendi ve verisi yazildi, ekranda gorunmuyor (HAZIRLA) </summary>
-        Hazir = 1,
-
-        /// <summary> Yayinda (VER) </summary>
-        Yayinda = 2
-    }
-
     public partial class SceneCard : UserControl
     {
         private static readonly Color KartZemin = Color.FromArgb(37, 57, 80);
@@ -64,19 +49,6 @@ namespace HT_SECIM.UI
             btn_al.Click += Al_Click;
 
             DoubleBuffered = true;
-            pic_thumb.BackColor = Tema.UstSerit;
-            pic_thumb.SizeMode = PictureBoxSizeMode.Zoom;
-            Margin = new Padding(7);
-            Cursor = Cursors.Hand;
-            lbl_on.Font = Tema.Yazi(9F, FontStyle.Bold);
-            lbl_name.Dock = DockStyle.None;
-            lbl_name.Font = NormalBaslik;
-            lbl_name.AutoEllipsis = true;
-            lbl_name.UseMnemonic = false;
-            lbl_name.TextAlign = ContentAlignment.MiddleLeft;
-            lbl_name.ForeColor = Color.White;
-            lbl_no.Font = Tema.Yazi(10F, FontStyle.Bold);
-            btn_ver.Font = btn_al.Font = Tema.Yazi(9F, FontStyle.Bold);
             Tema.Dugme(btn_al, Tema.Al, Color.White);
             pnl_durum.Click += Card_Click;
             State = SceneState.Bos;
@@ -86,6 +58,7 @@ namespace HT_SECIM.UI
         /// Sag tik menusunu (Resim Ata / Kaldir) acar veya tamamen kaldirir.
         /// Resimler bir kere yerlestikten sonra kapatilir, reji yanlislikla silemez.
         /// </summary>
+        [System.ComponentModel.DefaultValue(false)]
         public bool ImageMenuEnabled
         {
             get { return this.ContextMenuStrip != null; }
@@ -96,30 +69,33 @@ namespace HT_SECIM.UI
             }
         }
 
+        private bool darKart;
+
         public void KartBoyutu(int genislik)
         {
-            SuspendLayout();
             int h = (genislik - 12) * 9 / 16;
             Size = new Size(genislik, h + 62);
             bool dar = genislik < 245;
-            int dugme = dar ? 46 : 56;
-            int sol = dar ? 34 : 44;
-            lbl_no.SetBounds(2, h + 14, sol - 2, 34);
-            lbl_name.Font = dar ? KucukBaslik : NormalBaslik;
-            lbl_name.SetBounds(sol, h + 7, genislik - dugme - sol - 10, 48);
-            btn_ver.SetBounds(genislik - dugme - 8, h + 14, dugme, 34);
-            pnl_durum.SetBounds(0, Height - 3, Width, 3);
-            OnizlemeyiSigdir();
-            ResumeLayout();
+            if (dar != darKart)
+            {
+                int fark = dar ? -10 : 10;
+                lbl_no.Width += fark;
+                lbl_name.Left += fark;
+                lbl_name.Width -= 2 * fark;
+                btn_ver.Left -= fark;
+                btn_ver.Width += fark;
+                lbl_name.Font = dar ? KucukBaslik : NormalBaslik;
+                darKart = dar;
+            }
         }
 
         private void OnizlemeyiSigdir()
         {
             // Durum satırı için resmi küçült. AL ve VER ayrı konumlarda kalır.
-            int ust = state == SceneState.Bos ? 6 : 38;
-            pic_thumb.SetBounds(6, ust, Width - 12, Height - 56 - ust);
-            lbl_on.SetBounds(6, 5, Width - (IsOnAir ? 72 : 12), 30);
-            btn_al.SetBounds(Width - 62, 5, 56, 30);
+            int ust = state == SceneState.Bos ? 6 : lbl_on.Bottom + 3;
+            pic_thumb.Height += pic_thumb.Top - ust;
+            pic_thumb.Top = ust;
+            lbl_on.Width = IsOnAir ? btn_al.Left - lbl_on.Left - 4 : Width - 2 * lbl_on.Left;
         }
 
         public void VeriyiKontrolEt(bool veriVar)
@@ -167,6 +143,21 @@ namespace HT_SECIM.UI
 
         #region Ozellikler
 
+        // Form tasarımında veri kaynağına erişmeden kartın başlığı gösterilir.
+        public string TasarimNo
+        {
+            get { return lbl_no.Text; }
+            set { lbl_no.Text = value; }
+        }
+
+        public string TasarimAdi
+        {
+            get { return lbl_name.Text; }
+            set { lbl_name.Text = value; }
+        }
+
+        [System.ComponentModel.Browsable(false)]
+        [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
         public SceneInfo Scene
         {
             get { return scene; }
@@ -174,6 +165,7 @@ namespace HT_SECIM.UI
         }
 
         /// <summary> Sahnenin engine uzerindeki durumu: BOS / HAZIR / YAYINDA </summary>
+        [System.ComponentModel.DefaultValue(SceneState.Bos)]
         public SceneState State
         {
             get { return state; }
@@ -199,6 +191,7 @@ namespace HT_SECIM.UI
         }
 
         /// <summary> Sag panelde acik olan sahne mi </summary>
+        [System.ComponentModel.DefaultValue(false)]
         public bool IsSelected
         {
             get { return isSelected; }
@@ -278,6 +271,31 @@ namespace HT_SECIM.UI
             if (scene != null) LoadThumbnail();
         }
 
+        // Designer hiçbir seçim dosyası veya servis açmaz. Yerel önizleme varsa kullanılır.
+        protected override void OnCreateControl()
+        {
+            base.OnCreateControl();
+            if (scene != null || pic_thumb.Image != null) return;
+            if (!DesignMode && System.ComponentModel.LicenseManager.UsageMode !=
+                System.ComponentModel.LicenseUsageMode.Designtime) return;
+            int no;
+            if (!int.TryParse(TasarimNo, out no)) return;
+            try
+            {
+                Uri kaynak = new Uri(typeof(SceneCard).Assembly.CodeBase);
+                if (!kaynak.IsFile || kaynak.IsUnc) return;
+                string klasor = Path.GetDirectoryName(kaynak.LocalPath);
+                string yol = Path.Combine(klasor, "thumbs", no.ToString("00") + ".png");
+                if (!File.Exists(yol)) return;
+                using (Image resim = Image.FromFile(yol))
+                    pic_thumb.Image = Kucult(resim, 384, 216);
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine("Tasarım önizlemesi açılamadı: " + ex.Message);
+            }
+        }
+
         private void LoadThumbnail()
         {
             if (pic_thumb.Image != null)
@@ -341,5 +359,20 @@ namespace HT_SECIM.UI
         }
 
         #endregion
+    }
+
+    public delegate void SceneCardEvent(SceneCard card);
+
+    /// <summary> Sahnenin engine uzerindeki durumu </summary>
+    public enum SceneState
+    {
+        /// <summary> Engine'e yuklenmedi </summary>
+        Bos = 0,
+
+        /// <summary> Yuklendi ve verisi yazildi, ekranda gorunmuyor (HAZIRLA) </summary>
+        Hazir = 1,
+
+        /// <summary> Yayinda (VER) </summary>
+        Yayinda = 2
     }
 }

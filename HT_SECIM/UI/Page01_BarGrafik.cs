@@ -15,8 +15,6 @@ namespace HT_SECIM.UI
     /// </summary>
     public partial class Page01_BarGrafik : UserControl, IScenePage
     {
-        /// <summary> Sahnede 4 aday slotu var (ADAY_1 ... ADAY_4). </summary>
-        private const int ADAY_SAYISI = 4;
 
         private static readonly CultureInfo TR = CultureInfo.GetCultureInfo("tr-TR");
 
@@ -65,57 +63,20 @@ namespace HT_SECIM.UI
             VeridenDoldur();
         }
 
-        /// <summary> Aday satirlarini (sira no + aday + oran) kodla uretir. </summary>
         private void SatirlariKur()
         {
-            pnl_adaylar.SuspendLayout();
-            pnl_adaylar.Controls.Clear();
+            ComboBox[] adaylar = { cmb_aday1, cmb_aday2, cmb_aday3, cmb_aday4 };
+            TextBox[] oranlar = { txt_oran1, txt_oran2, txt_oran3, txt_oran4 };
             satirlar.Clear();
-
-            Font kalin = new Font("Arial", 11F, FontStyle.Bold);
-            Font normal = new Font("Arial", 10F, FontStyle.Regular);
-
-            for (int i = 1; i <= ADAY_SAYISI; i++)
+            for (int i = 0; i < adaylar.Length; i++)
             {
-                int y = 12 + (i - 1) * 48;
-
-                Label lblSira = new Label();
-                lblSira.Text = i + ".";
-                lblSira.Font = kalin;
-                lblSira.Location = new Point(10, y + 3);
-                lblSira.Size = new Size(28, 22);
-                lblSira.TextAlign = ContentAlignment.MiddleLeft;
-
-                ComboBox cmbAday = new ComboBox();
-                cmbAday.DropDownStyle = ComboBoxStyle.DropDownList;
-                cmbAday.Font = normal;
-                cmbAday.Location = new Point(42, y);
-                cmbAday.Size = new Size(230, 24);
-                cmbAday.Items.Add("— yok —");
-                foreach (Aday aday in DataService.Veri.Adaylar) cmbAday.Items.Add(aday);
-                cmbAday.SelectedIndex = 0;
-
-                Label lblYuzde = new Label();
-                lblYuzde.Text = "%";
-                lblYuzde.Font = kalin;
-                lblYuzde.Location = new Point(282, y + 3);
-                lblYuzde.Size = new Size(18, 22);
-
-                TextBox txtOran = new TextBox();
-                txtOran.Font = normal;
-                txtOran.Location = new Point(302, y);
-                txtOran.Size = new Size(110, 24);
-                txtOran.TextAlign = HorizontalAlignment.Center;
-
-                pnl_adaylar.Controls.Add(lblSira);
-                pnl_adaylar.Controls.Add(cmbAday);
-                pnl_adaylar.Controls.Add(lblYuzde);
-                pnl_adaylar.Controls.Add(txtOran);
-
-                satirlar.Add(new AdaySatiri(cmbAday, txtOran));
+                ComboBox kutu = adaylar[i];
+                kutu.Items.Clear();
+                kutu.Items.Add("— yok —");
+                foreach (Aday aday in DataService.Veri.Adaylar) kutu.Items.Add(aday);
+                kutu.SelectedIndex = 0;
+                satirlar.Add(new AdaySatiri(kutu, oranlar[i]));
             }
-
-            pnl_adaylar.ResumeLayout();
         }
 
         #endregion

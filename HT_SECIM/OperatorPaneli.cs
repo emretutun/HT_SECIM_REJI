@@ -10,34 +10,11 @@ namespace HT_SECIM
 {
     public partial class Form1
     {
-        private readonly Panel editor = new Panel { Dock = DockStyle.Fill, AutoScroll = true };
-        private readonly Label sahneSayisi = new Label();
-        private readonly Label eslesmeYok = new Label();
         private int sonPanelGenisligi;
-        private readonly Panel sekmeler = new Panel { Dock = DockStyle.Top };
-        private readonly Button aramaTus = new Button();
         private string seciliGrup;
 
         private void OperatorPaneliniKur()
         {
-            Text = "HT SEÇİM   /   Reji";
-            SuspendLayout();
-            pnl_top.Height = 66;
-            pnl_top.Controls.Add(new Label {
-                Text = "HT", BackColor = Tema.Yayinda, ForeColor = Color.White,
-                Font = Tema.Yazi(16F, FontStyle.Bold), TextAlign = ContentAlignment.MiddleCenter,
-                Bounds = new Rectangle(14, 13, 46, 40)
-            });
-            pnl_top.Controls.Add(new Label {
-                Text = "SEÇİM\nREJİ", ForeColor = Color.White, Font = Tema.Yazi(10F, FontStyle.Bold),
-                TextAlign = ContentAlignment.MiddleLeft, Bounds = new Rectangle(67, 10, 62, 46)
-            });
-
-            lbl_onair.Font = Tema.Yazi(10F, FontStyle.Bold);
-            lbl_onair.AutoEllipsis = true;
-            lbl_onair.UseMnemonic = false;
-            lbl_head_scene.UseMnemonic = false;
-            lbl_onair.Cursor = Cursors.Hand;
             lbl_onair.Click += delegate
             {
                 if (onAirCard == null) return;
@@ -46,40 +23,9 @@ namespace HT_SECIM
                 pnl_left.ScrollControlIntoView(onAirCard);
             };
 
-            // Engine seçicisinde adres ve port zaten yer alıyor.
-            txt_ip.Visible = false;
-            cmb_engine.Font = Tema.Yazi(10F, FontStyle.Regular);
-            cmb_engine.DropDownWidth = 340;
-            btn_connect.Font = lbl_status.Font = lbl_veri.Font = Tema.Yazi(9F, FontStyle.Bold);
-            chk_ac.Font = chk_hb.Font = Tema.Yazi(9F, FontStyle.Regular);
-            chk_ac.ForeColor = chk_hb.ForeColor = Color.White;
-            chk_ac.BackColor = chk_hb.BackColor = Tema.UstSerit;
-            chk_ac.Text = "Otomatik bağlan";
-            chk_hb.Text = "Nabız kontrolü";
-            lbl_veri.AutoEllipsis = true;
-            lbl_veri.Cursor = Cursors.Hand;
-            lbl_veri.ForeColor = Color.White;
-
             SahneListesiniKur();
-            pnl_head.Height = 72;
-            pnl_head.BackColor = Color.White;
-            lbl_head_no.Anchor = lbl_head_scene.Anchor = AnchorStyles.Top | AnchorStyles.Left;
-            lbl_head_no.Font = Tema.Yazi(18F, FontStyle.Bold);
-            lbl_head_no.BackColor = Tema.UstSerit;
-            lbl_head_scene.Font = Tema.Yazi(11F, FontStyle.Bold);
-            lbl_head_scene.BackColor = Color.White;
-            lbl_head_scene.ForeColor = Tema.Metin;
-            lbl_head_scene.AutoEllipsis = true;
-            lbl_head_onair.Font = Tema.Yazi(8.5F, FontStyle.Bold);
-            btn_head_hazirla.Font = btn_head_ver.Font = btn_head_al.Font = Tema.Yazi(10F, FontStyle.Bold);
-            btn_head_hazirla.Text = "F1   HAZIRLA";
-            btn_head_ver.Text = "F2   VER";
-            btn_head_al.Text = "F3   AL";
-            pnl_page.Controls.Add(editor);
-            editor.BackColor = Tema.Panel;
             editor.Resize += delegate { SayfayiSigdir(); };
             SizeChanged += delegate { PaneliSigdir(); };
-            ResumeLayout(true);
             PaneliSigdir();
             YayinBilgisi();
         }
@@ -91,10 +37,6 @@ namespace HT_SECIM
 
         private void SahneListesiniKur()
         {
-            pnl_sol.Padding = new Padding(10, 0, 10, 6);
-            pnl_left.Padding = Padding.Empty;
-            Panel arama = new Panel { Dock = DockStyle.Top, Height = 62, Padding = new Padding(7, 13, 7, 13) };
-            Panel kutu = new Panel { Dock = DockStyle.Fill, BackColor = Tema.UstSerit, Padding = new Padding(36, 7, 6, 5) };
             kutu.Paint += delegate(object sender, PaintEventArgs e)
             {
                 e.Graphics.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
@@ -108,31 +50,10 @@ namespace HT_SECIM
             kutu.Click += delegate { txt_ara.Focus(); };
             txt_ara.GotFocus += delegate { kutu.Invalidate(); };
             txt_ara.LostFocus += delegate { kutu.Invalidate(); };
-            txt_ara.AccessibleName = "Sahne adı veya numarası";
-            txt_ara.Dock = DockStyle.Fill;
-            txt_ara.BorderStyle = BorderStyle.None;
-            txt_ara.BackColor = kutu.BackColor;
-            txt_ara.Font = Tema.Yazi(10.5F, FontStyle.Regular);
-            aramaTus.Dock = DockStyle.Right;
-            aramaTus.Width = 58;
-            aramaTus.Font = Tema.Yazi(8.5F, FontStyle.Bold);
-            Tema.Dugme(aramaTus, kutu.BackColor, Tema.KartPaneliMetin);
             aramaTus.Click += delegate {
                 if (AramaMetni.Length == 0) txt_ara.Focus();
                 else GrubuAc(seciliGrup);
             };
-            kutu.Controls.Add(txt_ara);
-            kutu.Controls.Add(aramaTus);
-            sahneSayisi.Dock = DockStyle.Right;
-            sahneSayisi.Width = 74;
-            sahneSayisi.TextAlign = ContentAlignment.MiddleRight;
-            sahneSayisi.ForeColor = Tema.KartPaneliMetin;
-            sahneSayisi.Font = Tema.Yazi(9.5F, FontStyle.Regular);
-            arama.Controls.Add(kutu);
-            arama.Controls.Add(sahneSayisi);
-            pnl_sol.Controls.Add(arama);
-            arama.SendToBack();
-
             // Sıra ve grup adları scenes dosyasından gelir.
             HashSet<string> gruplar = new HashSet<string>();
             foreach (SceneCard kart in cards)
@@ -142,32 +63,37 @@ namespace HT_SECIM
             }
             if (gruplar.Count > 1) SekmeEkle(null);
             seciliGrup = cards.Count == 0 ? null : GrupAdi(cards[0].Scene);
-            pnl_sol.Controls.Add(sekmeler);
-            sekmeler.SendToBack();
-            eslesmeYok.Text = "Sahne bulunamadı. Esc ile temizleyin.";
-            eslesmeYok.ForeColor = Tema.KartPaneliMetin;
-            eslesmeYok.Font = Tema.Yazi(10F, FontStyle.Regular);
-            eslesmeYok.Height = 56;
-            eslesmeYok.TextAlign = ContentAlignment.MiddleCenter;
-            pnl_left.Controls.Add(eslesmeYok);
+            while (sekmeler.Controls.Count > sekmeSayisi)
+                sekmeler.Controls[sekmeler.Controls.Count - 1].Dispose();
             KartlariSuz();
         }
+
+        private int sekmeSayisi;
 
         private void SekmeEkle(string grup)
         {
             TextInfo tr = CultureInfo.GetCultureInfo("tr-TR").TextInfo;
             string ad = grup == null ? "Tümü" : tr.ToTitleCase(tr.ToLower(grup)).Replace(" Ve ", " ve ");
-            Button b = new Button { Text = ad, Tag = grup, UseMnemonic = false, AutoEllipsis = true,
-                Font = Tema.Yazi(10F, FontStyle.Bold), AccessibleName = ad };
-            Tema.Dugme(b, Tema.KartPaneli, Tema.KartPaneliMetin);
-            b.FlatAppearance.MouseOverBackColor = Color.FromArgb(43, 68, 94);
+            Button b;
+            if (sekmeSayisi < sekmeler.Controls.Count)
+                b = (Button)sekmeler.Controls[sekmeSayisi];
+            else
+            {
+                // Yalnızca scenes dosyasına fazladan grup eklenmişse yeni bir sekme gerekir.
+                b = new Button { UseMnemonic = false, AutoEllipsis = true, Font = btn_barGrafik.Font };
+                Tema.Dugme(b, Tema.KartPaneli, Tema.KartPaneliMetin);
+                b.FlatAppearance.MouseOverBackColor = btn_barGrafik.FlatAppearance.MouseOverBackColor;
+                sekmeler.Controls.Add(b);
+            }
+            sekmeSayisi++;
+            b.Text = b.AccessibleName = ad;
+            b.Tag = grup;
             b.Click += delegate { GrubuAc(grup); };
             b.Paint += delegate(object sender, PaintEventArgs e) {
                 if (AramaMetni.Length == 0 && (string)b.Tag == seciliGrup)
                     e.Graphics.FillRectangle(Brushes.DeepSkyBlue, 0, b.Height - 3, b.Width, 3);
             };
             headTip.SetToolTip(b, ad);
-            sekmeler.Controls.Add(b);
         }
 
         private void GrubuAc(string grup)
@@ -215,15 +141,6 @@ namespace HT_SECIM
         {
             if (WindowState == FormWindowState.Minimized || ClientSize.Width < 900) return;
             int w = ClientSize.Width;
-            int x = w - 914;
-            lbl_onair.SetBounds(138, 13, x - 156, 40);
-            cmb_engine.SetBounds(x, 20, 232, 28);
-            btn_connect.SetBounds(x + 242, 14, 126, 38);
-            chk_ac.Location = new Point(x + 381, 11);
-            chk_hb.Location = new Point(x + 381, 35);
-            lbl_status.SetBounds(x + 518, 14, 139, 38);
-            lbl_veri.SetBounds(x + 668, 14, 231, 38);
-
             int sol = Math.Max(280, Math.Min(950, w - 990));
             int sutun = sol >= 730 ? 3 : sol >= 450 ? 2 : 1;
             sol = Math.Min(sol, sutun * 318 + 40);
@@ -241,13 +158,6 @@ namespace HT_SECIM
                 pnl_left.ResumeLayout(true);
                 pnl_left.AutoScroll = true;
             }
-            int sag = w - sol;
-            lbl_head_no.SetBounds(14, 12, 52, 48);
-            lbl_head_onair.SetBounds(78, 10, 114, 20);
-            lbl_head_scene.SetBounds(76, 31, sag - 482, 30);
-            btn_head_hazirla.SetBounds(sag - 390, 13, 134, 46);
-            btn_head_ver.SetBounds(sag - 246, 13, 116, 46);
-            btn_head_al.SetBounds(sag - 116, 13, 102, 46);
             SayfayiSigdir();
             editor.PerformLayout();
         }
