@@ -604,21 +604,91 @@ namespace HT_SECIM.Core
             }
 
             // Bir sablon "&&" ile birden fazla komut icerebilir.
-            // Baglanti tam gonderim aninda kopabilir: alt katman -1 doner.
-            // Parcalardan biri bile gitmediyse islem basarisiz sayilir.
-            bool hepsiGitti = true;
+            List<string> komutlar = new List<string>();
 
             foreach (string parca in sablon.Split(new string[] { "&&" }, StringSplitOptions.None))
             {
                 string command = parca.Trim();
-                if (command.Length == 0) continue;
-
-                if (engine.SendWithResponse(command) < 0) hepsiGitti = false;
+                if (command.Length > 0) komutlar.Add(command);
             }
 
-            if (!hepsiGitti) CLog.Error("KOMUT GONDERILEMEDI (baglanti koptu)", key);
+            SonRet = null;
 
-            return hepsiGitti;
+            // Komutun sokete yazilmasi engine'in onu ISLEDIGI anlamina gelmiyor:
+            // sahne yolu yanlissa ya da Viz On Air modunda degilse "ERROR ..."
+            // doner ve ekranda hicbir sey degismez. Cevaplar bekleniyor; biri
+            // bile ret ise islem basarisiz.
+            //
+            // Baglanti tam gonderim aninda kopabilir: o zaman hepsiGitti false.
+            bool hepsiGitti;
+            string[] cevaplar = engine.SendAllAndWait(komutlar, CEVAP_BEKLEME_MS, out hepsiGitti);
+
+            if (!hepsiGitti)
+            {
+                CLog.Error("KOMUT GONDERILEMEDI (baglanti koptu)", key);
+                return false;
+            }
+
+            for (int i = 0; i < cevaplar.Length; i++)
+            {
+                // Cevap gelmediyse (null) sonuc bilinmiyor; eski davranis
+                // korunuyor, "cevapsiz kaldi" hatasi alt katmanda loglandi.
+                if (!VizEngine.HataMi(cevaplar[i])) continue;
+
+                if (SonRet == null) SonRet = RetSebebi(cevaplar[i]);
+            }
+
+            if (SonRet != null)
+            {
+                CLog.Error("VIZ KOMUTU REDDETTI", key + " -> " + SonRet);
+                return false;
+            }
+
+            return true;
+        }
+
+        /// <summary>
+        /// HAZIRLA / VER / AL cevabi icin beklenen en uzun sure. Sahne yuklemesi
+        /// bitince cevap geliyor (log'larda 60-100 ms); agir bir sahne icin pay var.
+        /// </summary>
+        private const int CEVAP_BEKLEME_MS = 8000;
+
+        /// <summary>
+        /// Son HAZIRLA / VER / AL / GIZLE / TEMIZLE'yi engine reddettiyse sebebi
+        /// ("the command is not allowed in this mode" gibi); reddetmediyse null.
+        /// </summary>
+        public string SonRet { get; private set; }
+
+        /// <summary> "ERROR &lt;komut&gt; : sebep" cevabindan sebebi ayiklar. </summary>
+        public static string RetSebebi(string cevap)
+        {
+            if (string.IsNullOrEmpty(cevap)) return "";
+
+            int ayrac = cevap.LastIndexOf("> :", StringComparison.Ordinal);
+            string sebep = ayrac >= 0 ? cevap.Substring(ayrac + 3) : cevap;
+
+            sebep = sebep.Trim();
+            return sebep.Length > 120 ? sebep.Substring(0, 120) : sebep;
+        }
+
+        /// <summary>
+        /// Katmanda yuklu bir sahne var mi. Bos katmanda "TREE GET" bos donuyor.
+        /// Cevap alinamazsa DOLU sayiliyor: emin olunamadiginda yayindaki bir
+        /// grafigi dusurmektense hic dokunmamak iyi.
+        /// </summary>
+        public bool KatmanDolu()
+        {
+            if (!BagliMi) return true;
+
+            string cevap = engine.SendAndWait(CommandRepository.Layer + "*TREE GET", 3000);
+
+            if (cevap == null)
+            {
+                CLog.Error("KATMAN OKUNAMADI", CommandRepository.Layer + " - dolu varsayildi");
+                return true;
+            }
+
+            return cevap.Trim().Length > 0;
         }
     }
 }

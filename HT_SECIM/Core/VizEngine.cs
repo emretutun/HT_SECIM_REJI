@@ -8,6 +8,7 @@ namespace HT_SECIM.Core
     public delegate void OnConnectedEnEvent(VizEngine engine);
     public delegate void OnDisconnectedEnEvent(VizEngine engine);
     public delegate void OnLogEnEvent(VizEngine engine, string msg);
+    public delegate void OnReddedildiEnEvent(VizEngine engine, string msg);
 
     /// <summary>
     /// Viz Engine komut protokolu katmani.
@@ -33,6 +34,14 @@ namespace HT_SECIM.Core
         public event OnDisconnectedEnEvent OnDisconnected;
         public event OnReceivedEnEvent OnReceived;
         public event OnLogEnEvent OnLog;
+
+        /// <summary>
+        /// Engine, cevabini KIMSENIN BEKLEMEDIGI bir komutu reddetti
+        /// ("ERROR ..."). Veri komutlari yuzlerce olabildigi icin tek tek
+        /// beklenmiyor; reddedilenler buradan duyuruluyor ki operator
+        /// log'a bakmadan gorsun. Arka plan thread'inde tetiklenir.
+        /// </summary>
+        public event OnReddedildiEnEvent OnReddedildi;
 
         public int ID { set; get; }
         public string Name { set; get; } = "";
@@ -91,31 +100,118 @@ namespace HT_SECIM.Core
             else
                 CLog.Response(Tag, msg);
 
-            CevabiEslestir(msg);
+            bool bekleyenVardi = CevabiEslestir(msg);
+
+            // Bekleyeni olan cevabi gonderen taraf kendisi degerlendiriyor
+            // (keyframe adi yoklamasi gibi sorgularda "ERROR" beklenen bir cevap).
+            if (!bekleyenVardi && HataMi(msg) && OnReddedildi != null) OnReddedildi(this, msg);
 
             if (OnReceived != null) OnReceived(this, msg);
         }
 
         /// <summary> Cevap "&lt;no&gt; &lt;icerik&gt;" seklinde gelir; numarayi bekleyen varsa ona teslim et. </summary>
-        private void CevabiEslestir(string msg)
+        private bool CevabiEslestir(string msg)
         {
-            if (string.IsNullOrEmpty(msg)) return;
+            if (string.IsNullOrEmpty(msg)) return false;
 
             int bosluk = msg.IndexOf(' ');
             string noMetni = (bosluk < 0) ? msg : msg.Substring(0, bosluk);
 
             int no;
-            if (!int.TryParse(noMetni, out no)) return;
+            if (!int.TryParse(noMetni, out no)) return false;
 
             BekleyenIstek istek;
             lock (bekleyenler)
             {
-                if (!bekleyenler.TryGetValue(no, out istek)) return;
+                if (!bekleyenler.TryGetValue(no, out istek)) return false;
                 bekleyenler.Remove(no);
             }
 
             istek.Cevap = (bosluk < 0) ? "" : msg.Substring(bosluk + 1);
             istek.Sinyal.Set();
+            return true;
+        }
+
+        /// <summary> Engine'in ret cevabi mi? ("ERROR &lt;komut&gt; : sebep") </summary>
+        public static bool HataMi(string cevap)
+        {
+            return cevap != null && cevap.IndexOf("ERROR", StringComparison.OrdinalIgnoreCase) >= 0;
+        }
+
+        /// <summary>
+        /// Komutlari ARKA ARKAYA gonderir, sonra hepsinin cevabini bekler.
+        ///
+        /// Once hepsi gidiyor, beklemek sonra: "gorunur yap + animasyonu baslat"
+        /// gibi ciftler araya kare girmeden ayni anda islenmeli; her komuttan
+        /// sonra cevap beklenseydi aralarina bir kare girerdi.
+        ///
+        /// Donen dizide her komutun cevabi durur; cevap gelmediyse (zaman
+        /// asimi) ya da komut hic gonderilmediyse null. hepsiGitti: komutlarin
+        /// tamami sokete yazilabildi mi.
+        /// </summary>
+        public string[] SendAllAndWait(IList<string> commands, int timeoutMs, out bool hepsiGitti)
+        {
+            hepsiGitti = true;
+
+            string[] cevaplar = new string[commands == null ? 0 : commands.Count];
+            if (cevaplar.Length == 0) return cevaplar;
+
+            if (!client.isConnected && !client.Connect())
+            {
+                hepsiGitti = false;
+                return cevaplar;
+            }
+
+            int[] kodlar = new int[cevaplar.Length];
+            BekleyenIstek[] istekler = new BekleyenIstek[cevaplar.Length];
+
+            for (int i = 0; i < cevaplar.Length; i++)
+            {
+                int kod;
+                lock (kodKilidi)
+                {
+                    kod = uniqueResponseCode++;
+                    if (uniqueResponseCode > 9999) uniqueResponseCode = 0;
+                }
+
+                BekleyenIstek istek = new BekleyenIstek();
+                lock (bekleyenler) bekleyenler[kod] = istek;
+
+                if (!client.Send(kod.ToString() + " " + commands[i]))
+                {
+                    lock (bekleyenler) bekleyenler.Remove(kod);
+                    CLog.Error("KOMUT GONDERILEMEDI", commands[i], Tag);
+                    hepsiGitti = false;
+                    break;   // baglanti gitti; kalanlari denemenin anlami yok
+                }
+
+                CLog.Command(Tag, commands[i]);
+
+                kodlar[i] = kod;
+                istekler[i] = istek;
+            }
+
+            DateTime sonAn = DateTime.UtcNow.AddMilliseconds(timeoutMs);
+
+            for (int i = 0; i < cevaplar.Length; i++)
+            {
+                if (istekler[i] == null) continue;
+
+                int kalan = (int)(sonAn - DateTime.UtcNow).TotalMilliseconds;
+                if (kalan < 0) kalan = 0;
+
+                if (istekler[i].Sinyal.Wait(kalan))
+                {
+                    cevaplar[i] = istekler[i].Cevap ?? "";
+                }
+                else
+                {
+                    lock (bekleyenler) bekleyenler.Remove(kodlar[i]);
+                    CLog.Error("KOMUT CEVAPSIZ KALDI", commands[i], Tag);
+                }
+            }
+
+            return cevaplar;
         }
 
         private void ClientLog(string msg)

@@ -88,6 +88,7 @@ namespace HT_SECIM
 
             engine.OnConnected += Engine_OnConnected;
             engine.OnDisconnected += Engine_OnDisconnected;
+            engine.OnReddedildi += Engine_OnReddedildi;
 
             btn_head_hazirla.Click += btn_head_hazirla_Click;
             btn_head_ver.Click     += btn_head_ver_Click;
@@ -313,9 +314,15 @@ namespace HT_SECIM
             // Reji yeni degeri yayina vermek istemiyorsa uyariyi elle kapatabilsin.
             lbl_veri_uyari.Click += delegate
             {
-                if (vizUyarisi != null)
+                if (redUyarisi != null)
                 {
-                    // En ustteki uyari once kapanir.
+                    // En ustteki uyari once kapanir. Sayac da sifirlanir:
+                    // sonraki ret yeni bir uyari olarak cikar.
+                    redUyarisi = null;
+                    redSayisi = 0;
+                }
+                else if (vizUyarisi != null)
+                {
                     vizUyarisi = null;
                 }
                 else if (selectedCard != null)
@@ -383,7 +390,8 @@ namespace HT_SECIM
             // Ayni serit uc is goruyor. Oncelik: Viz yeniden baglandi (hangi
             // kart secili olursa olsun), sonra "gitmedi", sonra yeni veri.
             // Ilk ikisi kirmizi.
-            bool viz = vizUyarisi != null;
+            string ustUyari = redUyarisi ?? vizUyarisi;
+            bool viz = ustUyari != null;
             bool kirmizi = viz || gitmedi;
 
             string eksik = null;
@@ -395,7 +403,7 @@ namespace HT_SECIM
             string gitmediYazi = UYARI_GITMEDI;
             if (gitmedi) gitmediMetni.TryGetValue(selectedCard.Scene.No, out gitmediYazi);
 
-            lbl_veri_uyari.Text      = viz ? vizUyarisi
+            lbl_veri_uyari.Text      = viz ? ustUyari
                                      : gitmedi ? (gitmediYazi ?? UYARI_GITMEDI)
                                      : eksikVar ? eksik
                                      : UYARI_YENI_VERI;
@@ -735,6 +743,8 @@ namespace HT_SECIM
 
             CLog.Log("HAZIRLA", card.Scene.Name, card.Scene.FullPath);
 
+            RetUyarisiniSil();
+
             // Engine bagli degilse sahne yuklenemez. Kart "hazir" gorunurse
             // operator sahnenin motorda oldugunu sanar; durum degismiyor.
             if (!commander.BagliMi)
@@ -749,7 +759,7 @@ namespace HT_SECIM
             // "yayinda / hazir" gorunmeye devam etmeli.
             if (!commander.Hazirla(card.Scene))
             {
-                Gonderilemedi(card);
+                Gonderilemedi(card, RetMetni(commander.SonRet));
                 return false;
             }
 
@@ -820,12 +830,15 @@ namespace HT_SECIM
         {
             if (!VeriVar) return;
             bool gitti;
+            string ret = null;   // Viz VER'i reddettiyse sebebi
 
             // Karttaki VER'e, kart SECILMEDEN basilabilir. Sayfa kutulari ilk
             // kez ekrana gelince doluyor: hic acilmamis sayfa bos kutularla
             // yayina girerdi. Kart once secilir; sayfasi acilir, veriden dolar
             // ve operator yayina gideni (ve uyarilarini) gorur.
             if (selectedCard != card) Card_OnCardClicked(card);
+
+            RetUyarisiniSil();
 
             // Baglanti yoksa hicbir sey gonderme. Yoksa sayfanin butun veri
             // komutlari (meclis sahnesinde 600'den fazla) tek tek denenir ve
@@ -844,6 +857,7 @@ namespace HT_SECIM
 
                 CLog.Log("VER", card.Scene.Name, card.Scene.FullPath);
                 gitti = commander.Ver(card.Scene);
+                ret = commander.SonRet;
             }
             else if (card.State == SceneState.Hazir)
             {
@@ -853,6 +867,7 @@ namespace HT_SECIM
 
                 CLog.Log("VER", card.Scene.Name, card.Scene.FullPath);
                 gitti = commander.Ver(card.Scene);
+                ret = commander.SonRet;
             }
             else
             {
@@ -888,7 +903,7 @@ namespace HT_SECIM
             if (!gitti)
             {
                 CLog.Error("VER GONDERILMEDI", card.Scene.No + " - " + card.Scene.Name);
-                Gonderilemedi(card);
+                Gonderilemedi(card, RetMetni(ret));
                 return;
             }
 
@@ -916,7 +931,7 @@ namespace HT_SECIM
             if (!commander.Al(card.Scene))
             {
                 CLog.Error("AL GONDERILMEDI", card.Scene.No + " - " + card.Scene.Name);
-                Gonderilemedi(card);
+                Gonderilemedi(card, RetMetni(commander.SonRet));
                 return;
             }
 
@@ -1318,9 +1333,79 @@ namespace HT_SECIM
                 if (onAirCard != null) return;
                 if (selectedCard.State != SceneState.Bos) return;
 
+                // Uygulama yayin sirasinda kapanip yeniden acilmis olabilir:
+                // kartlarin hepsi BOS gorunur ama motorda yayindaki sahne durur.
+                // HAZIRLA onu motordan dusurur ve grafik ekrandan gider.
+                // Katman doluysa kendiligimizden dokunmuyoruz; operator karar verir.
+                if (commander.KatmanDolu())
+                {
+                    CLog.Error("BAGLANINCA HAZIRLA YAPILMADI",
+                        CommandRepository.Layer + " dolu - motorda yuklu sahne var, dokunulmadi");
+
+                    vizUyarisi = UYARI_KATMAN_DOLU;
+                    UyariyiTazele();
+                    return;
+                }
+
                 CLog.Log("BAGLANINCA HAZIRLA", selectedCard.Scene.Name);
                 PrepareCard(selectedCard);
             });
+        }
+
+        private const string UYARI_KATMAN_DOLU =
+            "MOTORDA YÜKLÜ SAHNE VAR  —  Otomatik HAZIRLA yapılmadı. Ekranda grafik varsa HAZIRLA / VER onu düşürür; ekranı kontrol edip devam ediniz.";
+
+        /// <summary> Viz'in reddettigi veri komutlari icin serit metni; null ise yok. </summary>
+        private string redUyarisi;
+
+        /// <summary> Serit acikken reddedilen komut sayisi. </summary>
+        private int redSayisi;
+
+        /// <summary>
+        /// Viz bir veri komutunu reddetti ("ERROR ..."). Komut sokete yazildigi
+        /// icin uygulama onu gitmis sayiyor; ama sahnede o deger DEGISMEDI.
+        /// Operator log'a bakmadan gorsun diye kirmizi serit cikiyor.
+        /// Arka plan thread'inden cagrilir.
+        /// </summary>
+        private void Engine_OnReddedildi(VizEngine en, string msg)
+        {
+            string sebep = VizCommander.RetSebebi(msg);
+
+            SafeInvoke(delegate
+            {
+                bool ilk = redSayisi == 0;
+                redSayisi++;
+
+                redUyarisi = "VIZ KOMUTLARI REDDETTİ  —  " + redSayisi + " komut işlenmedi (" + sebep +
+                             "). Ekrandaki değerler eksik ya da eski olabilir; Viz'i kontrol edip yeniden VER'e basınız.";
+
+                // Tek VER'de yuzlerce ret gelebilir; ses bir kez.
+                if (ilk) System.Media.SystemSounds.Hand.Play();
+
+                UyariyiTazele();
+            });
+        }
+
+        /// <summary>
+        /// Yeni bir HAZIRLA / VER denemesi basliyor: onceki denemenin ret uyarisi
+        /// silinir. Viz bu denemeyi de reddederse cevaplar islem bittikten sonra
+        /// isleniyor ve serit yeniden cikiyor.
+        /// </summary>
+        private void RetUyarisiniSil()
+        {
+            if (redUyarisi == null) return;
+
+            redUyarisi = null;
+            redSayisi = 0;
+            UyariyiTazele();
+        }
+
+        /// <summary> HAZIRLA / VER / AL'i Viz reddettiyse serit metni; reddetmediyse null (genel metin). </summary>
+        private static string RetMetni(string sebep)
+        {
+            if (string.IsNullOrEmpty(sebep)) return null;
+
+            return "VIZ KOMUTU REDDETTİ  —  " + sebep + ". Ekranda değişiklik olmadı; Viz'i kontrol edip yeniden deneyiniz.";
         }
 
         private void Engine_OnDisconnected(VizEngine en)

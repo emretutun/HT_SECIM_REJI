@@ -50,8 +50,23 @@ olmaz, AL gitmediyse kart yayında kalır. Sayfanın üstünde kırmızı
 işlemde ya da şeride tıklayınca kalkar. Kart, ekranda gerçekte olanı gösterir.
 Bağlantı tam komut gönderilirken koparsa da aynı şekilde yakalanır.
 
-Uygulama komutun engine'e **gittiğini** denetler, Viz'in onu **uyguladığını**
-değil: her komutun cevabını beklemek VER'i yavaşlatırdı.
+### Viz komutu reddederse
+
+Komutun engine'e gitmesi, Viz'in onu **uyguladığı** anlamına gelmez: sahne yolu
+yanlışsa ya da Viz On Air modunda değilse (Artist açık) `ERROR ...` döner ve
+ekranda hiçbir şey değişmez.
+
+- **HAZIRLA / VER / AL** komutlarının cevabı beklenir (en fazla 8 sn; normalde
+  100 ms'nin altında). Viz reddettiyse işlem başarısız sayılır: kartın durumu
+  değişmez, kırmızı **VIZ KOMUTU REDDETTİ** şeridi Viz'in verdiği sebeple
+  birlikte çıkar. Cevap hiç gelmezse (zaman aşımı) sonuç bilinmediği için işlem
+  eskisi gibi sürer, `error` loguna `KOMUT CEVAPSIZ KALDI` yazılır.
+- **Veri komutları** (metin, bar, renk; meclis sahnesinde 600'den fazla) tek tek
+  beklenmez, VER'i yavaşlatırdı. Viz bunlardan birini reddederse kırmızı
+  **VIZ KOMUTLARI REDDETTİ — N komut işlenmedi** şeridi çıkar ve uyarı sesi
+  çalar. Şerit tıklayınca ya da bir sonraki HAZIRLA / VER denemesinde kalkar.
+- Yayındaki sahnenin **GÜNCELLE**'si tek pakette ve cevapsız gider (ekran göz
+  kırpmasın diye); oradaki ret yalnızca Viz konsolunda görünür.
 
 - Karttaki VER'e kart seçilmeden basılırsa **önce kart seçilir**: sayfası açılır,
   kutuları veriden dolar, sonra yayına gider. Uyarı şeritleri seçili karta göre
@@ -90,6 +105,14 @@ Her iki durumda uyarı sesi çalar ve sayfaların "sahneye yazdım" kayıtları
 silinir: sonraki VER bütün değerleri baştan yazar. Şerit tıklayınca ya da
 başarılı bir VER'den sonra kalkar. `BAGLANINCA_HAZIRLA = 1` ise ve kartlar
 boşaltıldıysa seçili sahne kendiliğinden yeniden HAZIRLANIR (yayına verilmez).
+
+### Uygulama yayın sırasında kapanıp açılırsa
+
+Yeniden açılan uygulamada bütün kartlar boş görünür, ama motorda yayındaki
+sahne durur. `BAGLANINCA_HAZIRLA = 1` olsa bile **katman doluysa otomatik
+HAZIRLA yapılmaz** — yapılsaydı yayındaki grafik ekrandan düşerdi. Kırmızı
+**MOTORDA YÜKLÜ SAHNE VAR** şeridi çıkar; operatör ekrana bakıp HAZIRLA / VER
+ile kendisi devam eder. Katman sorulamadıysa da dolu sayılır.
 
 ## Klavye
 
@@ -317,6 +340,14 @@ Aşağıdakiler kodda var ama gerçek Viz Engine üzerinde henüz denenmedi:
 
 - [ ] Viz bağlı değilken HAZIRLA / VER / AL: kart durumu değişmiyor, kırmızı
       **YAYINA GİTMEDİ** şeridi çıkıyor
+- [ ] Viz Artist açıkken (ya da `scenes` dosyasında yolu bilerek bozulmuş bir
+      sahneyle) HAZIRLA / VER: kart durumu değişmiyor, **VIZ KOMUTU REDDETTİ**
+      şeridi çıkıyor
+- [ ] Sahne yayındayken uygulama kapatılıp açılıyor: grafik ekranda kalıyor,
+      **MOTORDA YÜKLÜ SAHNE VAR** şeridi çıkıyor; motor boşken açılışta
+      otomatik HAZIRLA eskisi gibi çalışıyor
+- [ ] Normal HAZIRLA / VER / AL'de **VIZ KOMUTLARI REDDETTİ** şeridi hiç
+      çıkmıyor (çıkarsa `error` logundaki `ENGINE HATASI` satırlarına bakın)
 - [ ] Sahne yayındayken Viz Engine kapatılıp açılıyor: **VIZ YENİDEN BAŞLADI**
       şeridi çıkıyor ve kartlar boşalıyor (çıkmazsa `debug` logundaki
       `SAHNE SORGUSU` satırındaki cevaba bakın)
